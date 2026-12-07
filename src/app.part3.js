@@ -14,7 +14,7 @@ const DOC_SECTIONS = [
 ];
 
 function miniTable(headers, rows, caption = "") {
-  const cell = (value) => (value && typeof value === "object" && value.html ? value.html : esc(value));
+  const cell = (value) => (value && typeof value === "object" && value.html ? value.html : esc(value).replace(/\n/g, "<br>"));
   return `<div class="table-wrap"><table>${caption ? `<caption>${esc(caption)}</caption>` : ""}
     <thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
     <tbody>${rows.map((row) => `<tr>${row.map((value) => `<td>${cell(value)}</td>`).join("")}</tr>`).join("") || emptyRow(headers.length)}</tbody>
@@ -73,6 +73,8 @@ function renderDoc() {
     ${miniTable(["Criterio", "AWS", "Microsoft Azure", "Google Cloud"], (state.cloud.criteria || []).map((r) => [r.criterion, r.aws, r.azure, r.gcp]))}
     <h4>Alternativas evaluadas</h4>
     ${miniTable(["Alternativa", "Servicio", "Costo", "Seguridad", "Disponibilidad", "Seleccionada"], (state.cloud.alternatives || []).map((a) => [a.name, a.service, a.cost, a.security, a.availability, a.selected ? "Sí" : "No"]))}
+    <h4>Fuente de los costos</h4>
+    <p>${(state.cloud.alternatives || []).map((a) => `${esc(a.name)}: ${esc(a.cost)} (${esc(a.costSource)})`).join(" · ")}</p>
     <h4>Justificación de la selección</h4>
     <p>${esc(state.cloud.justification)}</p>
   </section>`;
@@ -357,6 +359,8 @@ function generatePDF() {
   table(["Criterio", "AWS", "Microsoft Azure", "Google Cloud"], (state.cloud.criteria || []).map((r) => [r.criterion, r.aws, r.azure, r.gcp]), { fontSize: 6.6 });
   subheading("Alternativas evaluadas");
   table(["Alternativa", "Servicio", "Costo", "Seguridad", "Disponibilidad", "Seleccionada"], (state.cloud.alternatives || []).map((a) => [a.name, a.service, a.cost, a.security, a.availability, a.selected ? "Sí" : "No"]), { fontSize: 6.6 });
+  subheading("Fuente de los costos");
+  paragraph((state.cloud.alternatives || []).map((a) => `${a.name}: ${a.cost} (${a.costSource})`).join(". ") + ".");
   subheading("Justificación de la selección");
   paragraph(state.cloud.justification);
 

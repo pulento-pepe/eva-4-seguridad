@@ -100,7 +100,7 @@ powershell -ExecutionPolicy Bypass -File .\serve.ps1 -Port 8085
 | Exportar datos | Botón «Exportar JSON» (descarga `proyecto-05.json`) |
 | Importar datos | Botón «Importar JSON» → seleccionar archivo del repositorio |
 | Restaurar semilla | Menú de datos → «Restaurar datos iniciales» |
-| Generar PDF | Botón «Generar PDF» (10 páginas, secciones 0–7) |
+| Generar PDF | Botón «Generar PDF» (secciones 0–7, generadas en vivo) |
 | Exportar CSV | Botón «Exportar CSV» de la tabla activa |
 
 ### 3.4 Modificar el PDF en vivo (defensa)

@@ -250,6 +250,8 @@ sudo timedatectl set-timezone America/Santiago
 
 Tres grupos funcionales y **un usuario nominal por grupo** (máximo 3 usuarios humanos por instancia):
 
+> La AMI trae el usuario `ubuntu`, que se usa para el despliegue. Para cumplir el máximo de 3, se retira al final (§11.5), cuando los tres usuarios funcionales ya estén verificados.
+
 ```bash
 sudo groupadd -f admin05
 sudo groupadd -f dev05
@@ -862,6 +864,28 @@ ssh -i ~/.ssh/ti3062_05_uadmin05 uadmin05@EIP_WEB
 
 **Esperado:** acceso y prompt `uadmin05@web-05`.
 
+### 11.5 Cierre de identidades: retirar la cuenta de arranque
+
+La pauta limita a **3 usuarios por instancia** (uno por grupo funcional). La AMI de Ubuntu crea además el usuario `ubuntu`, que se usó para el despliegue. Una vez verificados `uadmin05`, `udev05` y `uaudit05`, retire esa cuenta para que el conteo sea exacto.
+
+> **Antes de continuar:** abra una sesión nueva con `uadmin05` + TOTP y compruébela. Mantenga esa sesión abierta. Cree un snapshot de la instancia (o tenga claro cómo recuperarla) por si necesita revertir.
+
+```bash
+# En web-05 y bd-05, con una sesión de uadmin05 ya validada
+getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 { print $1 }'
+# Debe listar: uadmin05, udev05, uaudit05, ubuntu
+
+sudo pkill -KILL -u ubuntu || true
+sudo userdel -r ubuntu
+
+# Verificación final: solo tres usuarios humanos
+getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 { print $1 }'
+```
+
+A partir de este punto, sustituya `ubuntu@EIP_WEB` por `uadmin05@EIP_WEB` en cualquier comando de administración (incluido `scp` y el bastión `-J`). Si la sesión de `uadmin05` falla justo después, use el snapshot o vuelva a asociar temporalmente la llave `vockey` desde la consola.
+
+📸 **Captura E-06 (definitiva):** `getent group admin05 dev05 audit05` y `getent passwd` con solo los tres usuarios funcionales.
+
 ---
 
 ## 12. Snapshots de los volúmenes (E-14)
@@ -931,6 +955,7 @@ Verifique en GitHub:
 - [ ] `SHOW GRANTS` sin `ALL` y sin `%`.
 - [ ] PDF generado desde el sistema; cambia al modificar un dato.
 - [ ] P1–P13 documentadas con capturas y control NIST.
+- [ ] Solo 3 usuarios humanos por instancia (`uadmin05`, `udev05`, `uaudit05`).
 - [ ] Evidencias sin secretos, llaves, QR ni códigos de emergencia.
 - [ ] Snapshots creados.
 - [ ] Guion de 5 minutos: problema → arquitectura → controles → pruebas → PDF.
