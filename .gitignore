@@ -1,0 +1,22 @@
+# Secretos y material sensible: nunca se publican
+config.php
+tienda/config.php
+*.pem
+*.key
+id_ed25519*
+*.ppk
+*.sql.gz
+*.dump
+.env
+
+# Credenciales y respaldos locales
+respaldos/
+*.log
+
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Salidas temporales de pruebas
+documento/_tmp/
