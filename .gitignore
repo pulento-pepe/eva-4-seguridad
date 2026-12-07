@@ -20,3 +20,6 @@ desktop.ini
 
 # Salidas temporales de pruebas
 documento/_tmp/
+
+# Clon local accidental del repositorio (carpeta anidada)
+/eva-4-seguridad/

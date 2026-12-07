@@ -9,7 +9,7 @@
 | Asignatura | TI3062 · Daniel Ruz Moreno |
 | Sede | La Serena |
 | Sistema de gestión | <https://ti3062-05.pages.dev> |
-| Repositorio | <https://github.com/pulento-pepe/ti3062-05> |
+| Repositorio | <https://github.com/pulento-pepe/eva-4-seguridad> |
 | Aplicación del caso | `http://<ELASTIC_IP_WEB_05>/` (EC2 `web-05`) |
 | Datos del proyecto | [`data/proyecto-05.json`](data/proyecto-05.json) |
 
@@ -188,7 +188,7 @@ Al importar el JSON del repositorio, el sistema restaura el proyecto completo.
 | Validación, CIA, riesgos y Gobierno TI | `index.html` · Validación; `tests`, `findings`, `cia`, `governance` |
 | PDF generado desde los datos | `generatePDF()` en `src/app.part3.js` |
 | Persistencia e import/export JSON | `localStorage` + módulo Datos |
-| Repositorio `ti3062-05` con `/data/proyecto-05.json` | Este repositorio |
+| Repositorio `eva-4-seguridad` con `/data/proyecto-05.json` | Este repositorio |
 | Publicación `ti3062-05.pages.dev` | Cloudflare Pages |
 | Aplicación del caso distinta, con BD relacionada | `tienda/` + MariaDB |
 | VPC propia, subredes, IGW, rutas | Guía §3 |

@@ -3,7 +3,7 @@
 **Proyecto:** Tienda Aurora · Evaluación 4
 **Estudiante:** Pablo Carvajal · Número de lista **05**
 **Región:** `us-east-1` (N. Virginia) · **Zona:** `us-east-1a`
-**Repositorio:** <https://github.com/pulento-pepe/ti3062-05>
+**Repositorio:** <https://github.com/pulento-pepe/eva-4-seguridad>
 **Sistema de gestión:** <https://ti3062-05.pages.dev>
 
 Esta guía se ejecuta **desde cero** en AWS Academy Learner Lab. Cada bloque indica qué comando usar, qué debe verse y qué captura tomar. Las capturas son evidencia obligatoria: si un control no está evidenciado, se considera no realizado.
@@ -927,7 +927,7 @@ git add .
 git commit -m "chore: estructura inicial y prompt R.C.I."
 # ... commits progresivos por módulo ...
 git branch -M main
-git remote add origin https://github.com/pulento-pepe/ti3062-05.git
+git remote add origin https://github.com/pulento-pepe/eva-4-seguridad.git
 git push -u origin main
 ```
 
@@ -940,7 +940,7 @@ Verifique en GitHub:
 ### 13.2 Cloudflare Pages
 
 1. Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git**.
-2. Repositorio `pulento-pepe/ti3062-05`.
+2. Repositorio `pulento-pepe/eva-4-seguridad`.
 3. Project name: **`ti3062-05`** (así la URL es `ti3062-05.pages.dev`).
 4. Framework preset: **None**. Build command: vacío. Output directory: `/`.
 5. **Save and Deploy**.
