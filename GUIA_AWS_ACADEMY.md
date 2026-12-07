@@ -383,7 +383,7 @@ ssh -i ~/.ssh/ti3062_05_uadmin05 uadmin05@EIP_WEB
 📸 **P6:** intento sin TOTP rechazado.
 📸 **P13:** acceso exitoso con TOTP (prompt `uadmin05@web-05`, sin mostrar el código).
 
-> **Riesgo de bloqueo:** mantenga una sesión SSH abierta mientras prueba. Si se bloquea, use la consola de EC2 (EC2 Instance Connect o el usuario `ubuntu` con `vockey`) para revertir `99-hardening05.conf`.
+> **Riesgo de bloqueo:** mantenga una sesión SSH abierta mientras prueba. Si se bloquea, use la consola de EC2 (EC2 Instance Connect o el usuario `ubuntu` con `vockey`) para revertir el bloque `Match` de `/etc/ssh/sshd_config` y el archivo `99-hardening05.conf`.
 
 ### 6.5 Sudoers por área
 
