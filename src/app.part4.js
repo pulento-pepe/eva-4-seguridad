@@ -264,8 +264,24 @@ function getCollection(kind) {
   return schema && schema.collection ? state[schema.collection] : null;
 }
 
+const COLLECTION_TO_KIND = {
+  milestones: "milestone",
+  tasks: "task",
+  requirements: "requirement",
+  alternatives: "alternative",
+  nist: "nist",
+  logbook: "log",
+  tests: "test",
+  findings: "finding",
+  residualRisks: "risk",
+  improvements: "improvement",
+  evidences: "evidence",
+  governance: "governance",
+  cia: "cia"
+};
+
 function collectionKeyToKind(collection) {
-  return collection === "alternatives" ? "alternative" : collection;
+  return COLLECTION_TO_KIND[collection] || collection;
 }
 
 function nextId(collection, item = {}) {
@@ -409,7 +425,7 @@ function handleModalSubmit(event) {
   closeModal();
   saveState(true);
   renderAll();
-  toast(`${schema.singular} ${index === null ? "agregado" : "actualizado"} correctamente.`);
+  toast(index === null ? "Registro agregado correctamente." : "Cambios guardados correctamente.");
 }
 
 function deleteItem(collectionName, index) {

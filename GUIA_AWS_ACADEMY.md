@@ -354,15 +354,19 @@ sudo sed -i 's/^@include common-auth/#@include common-auth/' /etc/pam.d/sshd
 grep -q pam_google_authenticator /etc/pam.d/sshd || \
   echo 'auth required pam_google_authenticator.so' | sudo tee -a /etc/pam.d/sshd
 
-# Solo admin05 combina llave + TOTP
-sudo tee -a /etc/ssh/sshd_config.d/99-hardening05.conf >/dev/null <<'EOF'
+# Solo admin05 combina llave + TOTP.
+# El bloque Match debe ir al final del archivo principal, no dentro de
+# sshd_config.d (los archivos incluidos se leen al inicio y el Match
+# afectaría a las directivas globales posteriores).
+sudo tee -a /etc/ssh/sshd_config >/dev/null <<'EOF'
 
 Match Group admin05
     AuthenticationMethods publickey,keyboard-interactive:pam
 EOF
 
 sudo sshd -t && sudo systemctl reload ssh
-sudo systemctl restart sshd
+sudo systemctl restart ssh
+sudo sshd -T -C user=uadmin05,host=localhost,addr=127.0.0.1 | grep -i authenticationmethods
 ```
 
 Pruebas:
