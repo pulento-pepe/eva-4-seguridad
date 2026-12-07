@@ -237,15 +237,9 @@ function navigate(view, updateHash = true) {
   }
   window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
   if (name === "doc") renderDoc();
-  // Los gráficos creados en vistas ocultas miden 0 px; al mostrarlas se redimensionan.
-  const resizeCharts = () => {
-    Object.values(charts).forEach((chart) => {
-      try { chart.resize(); } catch (err) { /* gráfico destruido */ }
-    });
-  };
-  resizeCharts();
-  window.setTimeout(resizeCharts, 60);
-  window.setTimeout(resizeCharts, 320);
+  // Los gráficos creados en una vista oculta miden 0 px. Se recrean con la
+  // vista ya visible para que Chart.js calcule el tamaño correcto.
+  renderCharts();
 }
 
 function renderAll() {
