@@ -336,7 +336,7 @@ Pruebe en **una sesión nueva** que `uadmin05` entra con su llave antes de cerra
 
 ### 6.4 MFA TOTP para el grupo administrador
 
-Solo el usuario administrador configura TOTP:
+El TOTP se aplica al grupo `admin05`, que existe en **ambas** instancias. Ejecute este bloque primero en `web-05` y, cuando el acceso con TOTP ya funcione, repítalo en `bd-05`. Cada instancia genera su propia semilla: en la app registre dos entradas distinguibles (`web-05` y `bd-05`). En cada host, solo el administrador configura TOTP:
 
 ```bash
 sudo -u uadmin05 google-authenticator
@@ -364,12 +364,14 @@ Match Group admin05
     AuthenticationMethods publickey,keyboard-interactive:pam
 EOF
 
-sudo sshd -t && sudo systemctl reload ssh
+sudo sshd -t
 sudo systemctl restart ssh
 sudo sshd -T -C user=uadmin05,host=localhost,addr=127.0.0.1 | grep -i authenticationmethods
 ```
 
-Pruebas:
+Debe mostrarse `authenticationmethods publickey,keyboard-interactive:pam`.
+
+Pruebas en **web-05**:
 
 ```bash
 # Debe solicitar "Verification code" y rechazar si no se ingresa
@@ -379,11 +381,19 @@ ssh -i ~/.ssh/ti3062_05_uadmin05 uadmin05@EIP_WEB
 ssh -i ~/.ssh/ti3062_05_uadmin05 uadmin05@EIP_WEB
 ```
 
-📸 **Captura E-08:** `/etc/pam.d/sshd` y el bloque `Match Group admin05` (sin semilla, sin códigos).
+En **bd-05** el acceso encadena dos factores por host: primero `uadmin05` + TOTP en `web-05` (bastión) y luego `uadmin05` + TOTP de `bd-05`:
+
+```bash
+ssh -i ~/.ssh/ti3062_05_uadmin05 -J uadmin05@EIP_WEB uadmin05@10.0.6.10
+```
+
+Si el doble TOTP complica la defensa, mantenga una sesión de `uadmin05` en `web-05` y desde ahí ejecute `ssh uadmin05@10.0.6.10`; el segundo salto pedirá el TOTP de `bd-05`.
+
+📸 **Captura E-08:** `/etc/pam.d/sshd` y el bloque `Match Group admin05` (sin semilla, sin códigos), con el hostname visible.
 📸 **P6:** intento sin TOTP rechazado.
 📸 **P13:** acceso exitoso con TOTP (prompt `uadmin05@web-05`, sin mostrar el código).
 
-> **Riesgo de bloqueo:** mantenga una sesión SSH abierta mientras prueba. Si se bloquea, use la consola de EC2 (EC2 Instance Connect o el usuario `ubuntu` con `vockey`) para revertir el bloque `Match` de `/etc/ssh/sshd_config` y el archivo `99-hardening05.conf`.
+> **Riesgo de bloqueo:** mantenga una sesión SSH abierta mientras prueba. Si se bloquea, use la consola de EC2 (EC2 Instance Connect o el usuario `ubuntu` con `vockey`) para revertir el bloque `Match` de `/etc/ssh/sshd_config` y el archivo `99-hardening05.conf`. Aplique el cambio en `bd-05` solo después de validar `web-05`, y deje abierta una sesión hacia `bd-05` mientras prueba.
 
 ### 6.5 Sudoers por área
 

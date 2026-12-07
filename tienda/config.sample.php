@@ -2,13 +2,14 @@
 /**
  * Tienda Aurora · Configuración de ejemplo
  *
- * Copiar en el servidor como config.php:
- *   sudo cp config.sample.php config.php
- *   sudo chown www-data:www-data config.php
- *   sudo chmod 640 config.php
+ * Copiar en el servidor FUERA del directorio publicado:
+ *   sudo install -d -m 750 -o root -g www-data /etc/tienda
+ *   sudo install -m 640 -o root -g www-data config.sample.php /etc/tienda/config.php
+ *   sudo nano /etc/tienda/config.php
  *
  * Luego completar la contraseña real del usuario tienda05.
- * config.php está excluido del repositorio mediante .gitignore.
+ * api.php busca primero /etc/tienda/config.php y, solo para pruebas
+ * locales, un config.php junto a api.php. Ninguno se versiona.
  */
 
 return [
