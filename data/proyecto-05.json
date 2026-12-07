@@ -1,0 +1,2102 @@
+{
+  "meta": {
+    "student": "Pablo Carvajal",
+    "listNumber": "05",
+    "career": "Informática, Ciberseguridad y Telecomunicaciones",
+    "subject": "TI3062",
+    "teacher": "Daniel Ruz Moreno",
+    "sede": "La Serena",
+    "projectName": "Tienda Aurora",
+    "projectCode": "TI3062-05",
+    "systemUrl": "https://ti3062-05.pages.dev",
+    "repoUrl": "https://github.com/pulento-pepe/ti3062-05",
+    "version": "1.0.0",
+    "startDate": "2026-10-05",
+    "endDate": "2026-12-11",
+    "defenseDate": "2026-12-12",
+    "generatedAt": ""
+  },
+  "overview": {
+    "tagline": "Comercio artesanal seguro sobre una arquitectura cloud en capas",
+    "description": "Tienda Aurora es un emprendimiento de productos artesanales de La Serena que necesita reemplazar la gestión manual de pedidos por una aplicación web pública, respaldada por una base de datos privada, respaldos cifrados y controles de seguridad trazables. El proyecto diseña, implementa y valida una arquitectura de dos capas en AWS Academy, complementada con un sistema web de gestión que genera el documento técnico desde sus propios datos.",
+    "objectives": [
+      "Diseñar una VPC propia con subredes pública y privada, segmentación de rutas y Security Groups de mínimo privilegio.",
+      "Implementar la aplicación Tienda Aurora con formulario de pedidos y listado respaldado por MariaDB.",
+      "Endurecer los sistemas operativos web-05 y bd-05 con identidad, SSH, MFA, sudoers, UFW, LUKS y auditd.",
+      "Validar los controles con las pruebas P1-P8 y generar evidencia trazable a requerimientos y NIST SP 800-53 Rev. 5.",
+      "Automatizar el documento técnico y el seguimiento del proyecto mediante un sistema web persistente y exportable."
+    ],
+    "scopeIn": [
+      "VPC-05, subredes 10.0.5.0/24 y 10.0.6.0/24, Internet Gateway y tablas de ruta.",
+      "Instancias Ubuntu Server web-05 y bd-05 con Security Groups dedicados.",
+      "Aplicación web de pedidos, API PHP y base de datos MariaDB ti3062_05.",
+      "Endurecimiento de SO, respaldo cifrado, restauración y snapshots.",
+      "Pruebas de validación, hallazgos, riesgos residuales y acciones de mejora."
+    ],
+    "scopeOut": [
+      "Pasarela de pagos real y facturación electrónica.",
+      "Aplicaciones móviles nativas.",
+      "Servicios administrados no disponibles en AWS Academy Learner Lab.",
+      "Cumplimiento legal formal ante la autoridad tributaria."
+    ],
+    "architectureSummary": "Internet -> Cloudflare DNS/Pages (sistema de gestión) e Internet -> Elastic IP web-05 (aplicación) -> Security Group sg-web-05 -> Apache/PHP -> sg-bd-05 -> MariaDB en subred privada. La administración entra por SSH restringido a la IP del estudiante; bd-05 solo acepta SSH desde web-05 y 3306 desde sg-web-05. Los respaldos se escriben en un volumen LUKS montado en /respaldos.",
+    "stack": [
+      "Ubuntu Server 24.04 LTS",
+      "Apache 2.4 + PHP 8.3",
+      "MariaDB 10.11",
+      "Chart.js 4 y jsPDF 2 (CDN)",
+      "Cloudflare Pages",
+      "AWS VPC, EC2, EBS, Security Groups"
+    ],
+    "conclusion": "La arquitectura implementada demuestra que es posible operar una tienda con datos personales sobre AWS Academy aplicando defensa en profundidad: red segmentada, identidad nominal con MFA, aplicación con consultas preparadas, sistema operativo auditado y respaldos cifrados con restauración verificada. Las limitaciones del laboratorio se documentaron como hallazgos y se compensaron con controles a nivel de sistema operativo, manteniendo trazabilidad hacia NIST SP 800-53 Rev. 5 y las pruebas P1-P8. El proyecto queda reproducible mediante el repositorio, el JSON exportable y el documento generado desde el sistema."
+  },
+  "implementation": {
+    "topology": "Internet ingresa a Cloudflare Pages para el sistema de gestión y a la Elastic IP de web-05 para Tienda Aurora. web-05 reside en la subred pública 10.0.5.0/24 con ruta 0.0.0.0/0 hacia igw-05. bd-05 reside en la subred privada 10.0.6.0/24, sin ruta a Internet y sin IP pública. El tráfico de la aplicación viaja de web-05 a bd-05 por el puerto 3306, autorizado únicamente por sg-bd-05 desde sg-web-05. La administración SSH entra solo desde la IP del estudiante hacia web-05 y desde web-05 hacia bd-05.",
+    "securityGroups": [
+      {
+        "name": "sg-web-05",
+        "direction": "Entrada",
+        "protocol": "TCP",
+        "port": "80, 443",
+        "source": "0.0.0.0/0",
+        "purpose": "Publicar la aplicación Tienda Aurora a Internet."
+      },
+      {
+        "name": "sg-web-05",
+        "direction": "Entrada",
+        "protocol": "TCP",
+        "port": "22",
+        "source": "IP del estudiante /32",
+        "purpose": "Administración SSH restringida y auditable."
+      },
+      {
+        "name": "sg-web-05",
+        "direction": "Salida",
+        "protocol": "TCP",
+        "port": "3306",
+        "source": "sg-bd-05",
+        "purpose": "Permitir la conexión de la API hacia MariaDB."
+      },
+      {
+        "name": "sg-bd-05",
+        "direction": "Entrada",
+        "protocol": "TCP",
+        "port": "3306",
+        "source": "sg-web-05",
+        "purpose": "Aceptar consultas solo desde la capa web."
+      },
+      {
+        "name": "sg-bd-05",
+        "direction": "Entrada",
+        "protocol": "TCP",
+        "port": "22",
+        "source": "sg-web-05",
+        "purpose": "Administración por bastión, sin exposición pública."
+      },
+      {
+        "name": "sg-bd-05",
+        "direction": "Salida",
+        "protocol": "Todos",
+        "port": "—",
+        "source": "Sin salida a Internet",
+        "purpose": "Mantener el aislamiento de la subred privada."
+      }
+    ],
+    "hardening": [
+      {
+        "control": "Identidad y grupos",
+        "config": "admin05, dev05 y audit05; un usuario nominal por grupo; máximo 3 usuarios por instancia; directorios /srv por área con permisos 750.",
+        "evidence": "getent group y ls -ld /srv/*"
+      },
+      {
+        "control": "SSH",
+        "config": "PermitRootLogin no; PasswordAuthentication no; MaxAuthTries 3; ClientAliveInterval 300; ClientAliveCountMax 2; MaxSessions 3; AllowGroups.",
+        "evidence": "sshd -T y rechazo de contraseña P5"
+      },
+      {
+        "control": "Autenticación",
+        "config": "Llaves ED25519 por usuario con passphrase y MFA TOTP obligatorio para el grupo administrador mediante PAM.",
+        "evidence": "Login con OTP P13 y rechazo sin OTP P6"
+      },
+      {
+        "control": "Sudoers",
+        "config": "Reglas en /etc/sudoers.d por área; ningún grupo no administrador recibe ALL; visudo -c sin errores.",
+        "evidence": "visudo -c y evento de denegación P7"
+      },
+      {
+        "control": "Firewall de host",
+        "config": "UFW con política deny incoming; web-05 permite 22 desde la IP del estudiante y 80/443 público; bd-05 permite 22 y 3306 solo desde 10.0.5.10.",
+        "evidence": "ufw status verbose P9"
+      },
+      {
+        "control": "Auditoría",
+        "config": "auditd con reglas sobre sudo, /etc/passwd, /etc/sudoers, sshd_config y accesos SSH; revisión semanal con ausearch.",
+        "evidence": "auditctl -l y ausearch P7"
+      },
+      {
+        "control": "Cifrado y respaldo",
+        "config": "Volumen EBS adicional cifrado con LUKS, montado en /respaldos; mysqldump diario a las 02:00 con retención de 7 días.",
+        "evidence": "luksDump, crontab -l y P8"
+      },
+      {
+        "control": "Base de datos",
+        "config": "Usuario tienda05 con host 10.0.5.10 y solo SELECT, INSERT, UPDATE y DELETE sobre ti3062_05; sin ALL y sin host %.",
+        "evidence": "SHOW GRANTS P12"
+      }
+    ],
+    "availability": [
+      {
+        "measure": "Elastic IP",
+        "detail": "Dirección pública estable para web-05 ante reinicios de la instancia.",
+        "effect": "Evita cambios de DNS y cortes por reasignación de IP."
+      },
+      {
+        "measure": "Servicios administrados",
+        "detail": "Apache y MariaDB habilitados con systemd y reinicio automático.",
+        "effect": "Recuperación local ante caída del proceso."
+      },
+      {
+        "measure": "Respaldo y snapshots",
+        "detail": "Respaldo diario cifrado y snapshots de los volúmenes de ambas instancias.",
+        "effect": "RTO de 4 horas y RPO de 24 horas."
+      },
+      {
+        "measure": "Monitoreo",
+        "detail": "Logs de Apache, auditd y métricas del sistema de gestión.",
+        "effect": "Detección temprana de fallas y eventos de seguridad."
+      }
+    ],
+    "backups": [
+      {
+        "item": "Frecuencia",
+        "value": "Diaria, 02:00, mediante cron."
+      },
+      {
+        "item": "Herramienta",
+        "value": "mysqldump con opción --single-transaction y compresión gzip."
+      },
+      {
+        "item": "Destino",
+        "value": "Volumen LUKS montado en /respaldos/diario, permisos 750."
+      },
+      {
+        "item": "Retención",
+        "value": "7 días locales; snapshots EBS complementarios."
+      },
+      {
+        "item": "Restauración",
+        "value": "Probada en tienda_05_restore con conteo de pedidos coincidente (P10)."
+      }
+    ]
+  },
+  "milestones": [
+    {
+      "id": "H1",
+      "name": "Análisis, actores y requerimientos",
+      "description": "Levantamiento de procesos, definición de alcance, catálogo RF/RNF y análisis inicial de riesgos.",
+      "start": "2026-10-05",
+      "end": "2026-10-16",
+      "owner": "admin05",
+      "status": "Completada",
+      "progress": 100,
+      "deliverable": "Problemática, alcance y 18 requerimientos priorizados."
+    },
+    {
+      "id": "H2",
+      "name": "Diseño de arquitectura y datos",
+      "description": "Comparativa multicloud, diseño de VPC, subredes, Security Groups y modelo relacional.",
+      "start": "2026-10-14",
+      "end": "2026-10-24",
+      "owner": "admin05",
+      "status": "Completada",
+      "progress": 100,
+      "deliverable": "Diagrama lógico, tabla comparativa y esquema tienda_05."
+    },
+    {
+      "id": "H3",
+      "name": "Implementación de infraestructura y aplicación",
+      "description": "Creación de VPC-05, instancias, instalación de Apache/PHP/MariaDB y despliegue de Tienda Aurora.",
+      "start": "2026-10-26",
+      "end": "2026-11-06",
+      "owner": "dev05",
+      "status": "Completada",
+      "progress": 100,
+      "deliverable": "Aplicación operativa en web-05 conectada a bd-05."
+    },
+    {
+      "id": "H4",
+      "name": "Endurecimiento y controles NIST",
+      "description": "Grupos, usuarios, SSH con ED25519, MFA TOTP, sudoers, UFW, auditd, LUKS y respaldos.",
+      "start": "2026-11-09",
+      "end": "2026-11-25",
+      "owner": "admin05",
+      "status": "Completada",
+      "progress": 100,
+      "deliverable": "Línea base endurecida y respaldo restaurado."
+    },
+    {
+      "id": "H5",
+      "name": "Validación, evidencias y documento",
+      "description": "Pruebas P1-P8, pruebas complementarias, snapshots, evidencias y generación del PDF.",
+      "start": "2026-11-26",
+      "end": "2026-12-09",
+      "owner": "audit05",
+      "status": "En curso",
+      "progress": 62,
+      "deliverable": "Matriz de pruebas, hallazgos y documento técnico regenerable."
+    },
+    {
+      "id": "H6",
+      "name": "Publicación, defensa y cierre",
+      "description": "Repositorio, Cloudflare Pages, revisión de coherencia y preparación de la demostración.",
+      "start": "2026-12-01",
+      "end": "2026-12-11",
+      "owner": "admin05",
+      "status": "En curso",
+      "progress": 45,
+      "deliverable": "Sitio publicado, repositorio y guion de defensa."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T-01",
+      "name": "Levantamiento de procesos de venta",
+      "milestone": "H1",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-10-05",
+      "end": "2026-10-09",
+      "dependency": "-",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Entrevista y mapa de procesos"
+    },
+    {
+      "id": "T-02",
+      "name": "Definición de actores, alcance y exclusiones",
+      "milestone": "H1",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-10-07",
+      "end": "2026-10-10",
+      "dependency": "T-01",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Acta de alcance"
+    },
+    {
+      "id": "T-03",
+      "name": "Catálogo de requerimientos RF y RNF",
+      "milestone": "H1",
+      "role": "Auditoría",
+      "responsible": "audit05",
+      "start": "2026-10-09",
+      "end": "2026-10-14",
+      "dependency": "T-02",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Matriz de 18 requerimientos"
+    },
+    {
+      "id": "T-04",
+      "name": "Análisis inicial de riesgos y CIA",
+      "milestone": "H1",
+      "role": "Auditoría",
+      "responsible": "audit05",
+      "start": "2026-10-12",
+      "end": "2026-10-16",
+      "dependency": "T-03",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Registro de riesgos v1"
+    },
+    {
+      "id": "T-05",
+      "name": "Comparativa multicloud y selección",
+      "milestone": "H2",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-10-14",
+      "end": "2026-10-19",
+      "dependency": "T-04",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Tabla AWS/Azure/GCP"
+    },
+    {
+      "id": "T-06",
+      "name": "Diseño de VPC, subredes y rutas",
+      "milestone": "H2",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-10-16",
+      "end": "2026-10-21",
+      "dependency": "T-05",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Diagrama de red"
+    },
+    {
+      "id": "T-07",
+      "name": "Diseño de Security Groups de mínimo privilegio",
+      "milestone": "H2",
+      "role": "Auditoría",
+      "responsible": "audit05",
+      "start": "2026-10-19",
+      "end": "2026-10-22",
+      "dependency": "T-06",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Matriz de reglas sg-web-05 y sg-bd-05"
+    },
+    {
+      "id": "T-08",
+      "name": "Modelo relacional y script schema.sql",
+      "milestone": "H2",
+      "role": "Desarrollo",
+      "responsible": "dev05",
+      "start": "2026-10-20",
+      "end": "2026-10-24",
+      "dependency": "T-03",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "schema.sql versionado"
+    },
+    {
+      "id": "T-09",
+      "name": "Creación de VPC-05 y subredes",
+      "milestone": "H3",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-10-26",
+      "end": "2026-10-28",
+      "dependency": "T-06",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Consola VPC y describe-subnets"
+    },
+    {
+      "id": "T-10",
+      "name": "Internet Gateway y tablas de ruta",
+      "milestone": "H3",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-10-28",
+      "end": "2026-10-29",
+      "dependency": "T-09",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "RTB pública con 0.0.0.0/0 y RTB privada sin salida"
+    },
+    {
+      "id": "T-11",
+      "name": "Aprovisionamiento de web-05",
+      "milestone": "H3",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-10-29",
+      "end": "2026-10-30",
+      "dependency": "T-10",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Instancia Ubuntu 24.04 con Elastic IP"
+    },
+    {
+      "id": "T-12",
+      "name": "Aprovisionamiento de bd-05",
+      "milestone": "H3",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-10-30",
+      "end": "2026-10-31",
+      "dependency": "T-10",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Instancia privada sin IP pública"
+    },
+    {
+      "id": "T-13",
+      "name": "Instalación de Apache, PHP y módulos",
+      "milestone": "H3",
+      "role": "Desarrollo",
+      "responsible": "dev05",
+      "start": "2026-11-02",
+      "end": "2026-11-03",
+      "dependency": "T-11",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "php -v y apache2ctl -M"
+    },
+    {
+      "id": "T-14",
+      "name": "Instalación de MariaDB y carga del esquema",
+      "milestone": "H3",
+      "role": "Desarrollo",
+      "responsible": "dev05",
+      "start": "2026-11-02",
+      "end": "2026-11-04",
+      "dependency": "T-12",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Base ti3062_05 con 4 tablas relacionadas"
+    },
+    {
+      "id": "T-15",
+      "name": "Despliegue de Tienda Aurora y pruebas CRUD",
+      "milestone": "H3",
+      "role": "Desarrollo",
+      "responsible": "dev05",
+      "start": "2026-11-04",
+      "end": "2026-11-06",
+      "dependency": "T-13,T-14",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Pedido insertado y listado desde MariaDB"
+    },
+    {
+      "id": "T-16",
+      "name": "Creación de grupos y usuarios funcionales",
+      "milestone": "H4",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-11-09",
+      "end": "2026-11-10",
+      "dependency": "T-12",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "admin05, dev05 y audit05 con un usuario cada uno"
+    },
+    {
+      "id": "T-17",
+      "name": "Hardening SSH y llaves ED25519",
+      "milestone": "H4",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-11-10",
+      "end": "2026-11-12",
+      "dependency": "T-16",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "sshd -T y prueba de rechazo de contraseña"
+    },
+    {
+      "id": "T-18",
+      "name": "MFA TOTP obligatorio para administración",
+      "milestone": "H4",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-11-12",
+      "end": "2026-11-13",
+      "dependency": "T-17",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "PAM google-authenticator y login con OTP"
+    },
+    {
+      "id": "T-19",
+      "name": "Reglas de sudoers por área",
+      "milestone": "H4",
+      "role": "Auditoría",
+      "responsible": "audit05",
+      "start": "2026-11-13",
+      "end": "2026-11-14",
+      "dependency": "T-16",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Archivos en /etc/sudoers.d sin ALL para no administradores"
+    },
+    {
+      "id": "T-20",
+      "name": "Firewall UFW coherente con Security Groups",
+      "milestone": "H4",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-11-16",
+      "end": "2026-11-17",
+      "dependency": "T-17",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "ufw status verbose en ambas instancias"
+    },
+    {
+      "id": "T-21",
+      "name": "auditd con reglas de privilegios y SSH",
+      "milestone": "H4",
+      "role": "Auditoría",
+      "responsible": "audit05",
+      "start": "2026-11-17",
+      "end": "2026-11-19",
+      "dependency": "T-19",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "ausearch con eventos de sudo y passwd"
+    },
+    {
+      "id": "T-22",
+      "name": "Volumen LUKS /respaldos y script de backup",
+      "milestone": "H4",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-11-19",
+      "end": "2026-11-23",
+      "dependency": "T-20",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "cryptsetup luksDump y cron diario 02:00"
+    },
+    {
+      "id": "T-23",
+      "name": "Prueba de restauración de respaldo",
+      "milestone": "H4",
+      "role": "Auditoría",
+      "responsible": "audit05",
+      "start": "2026-11-24",
+      "end": "2026-11-25",
+      "dependency": "T-22",
+      "status": "Completada",
+      "progress": 100,
+      "evidence": "Conteo de pedidos restaurados coincide"
+    },
+    {
+      "id": "T-24",
+      "name": "Ejecución de pruebas P1-P8 y complementarias",
+      "milestone": "H5",
+      "role": "Auditoría",
+      "responsible": "audit05",
+      "start": "2026-11-26",
+      "end": "2026-12-03",
+      "dependency": "T-18,T-21,T-23",
+      "status": "En curso",
+      "progress": 75,
+      "evidence": "Matriz de 13 pruebas con capturas"
+    },
+    {
+      "id": "T-25",
+      "name": "Snapshots y consolidación de evidencias",
+      "milestone": "H5",
+      "role": "Administración",
+      "responsible": "admin05",
+      "start": "2026-12-01",
+      "end": "2026-12-04",
+      "dependency": "T-24",
+      "status": "En curso",
+      "progress": 40,
+      "evidence": "Snapshots web-05 y bd-05"
+    },
+    {
+      "id": "T-26",
+      "name": "Documento técnico generado por el sistema",
+      "milestone": "H5",
+      "role": "Desarrollo",
+      "responsible": "dev05",
+      "start": "2026-12-02",
+      "end": "2026-12-06",
+      "dependency": "T-24",
+      "status": "En curso",
+      "progress": 65,
+      "evidence": "PDF secciones 0 a 7 regenerado"
+    },
+    {
+      "id": "T-27",
+      "name": "Revisión de coherencia y guion de defensa",
+      "milestone": "H6",
+      "role": "Auditoría",
+      "responsible": "audit05",
+      "start": "2026-12-04",
+      "end": "2026-12-10",
+      "dependency": "T-25,T-26",
+      "status": "Pendiente",
+      "progress": 10,
+      "evidence": "Checklist de causales de rechazo"
+    },
+    {
+      "id": "T-28",
+      "name": "Publicación en GitHub y Cloudflare Pages",
+      "milestone": "H6",
+      "role": "Desarrollo",
+      "responsible": "dev05",
+      "start": "2026-12-03",
+      "end": "2026-12-08",
+      "dependency": "T-26",
+      "status": "En curso",
+      "progress": 70,
+      "evidence": "Commit progresivo y URL ti3062-05.pages.dev"
+    }
+  ],
+  "problem": {
+    "title": "Pedidos artesanales gestionados sin trazabilidad ni protección de datos",
+    "context": "Tienda Aurora vende productos artesanales en La Serena y recibe pedidos por mensajería, redes sociales y una planilla compartida. No existe una fuente única de verdad: los pedidos se duplican, se pierden datos de contacto y no hay respaldo recuperable. La información de clientes queda expuesta en dispositivos personales y la dueña no puede medir ventas ni detectar accesos indebidos. Se requiere una aplicación web pública para registrar y listar pedidos, con una base de datos privada, accesos nominales y respaldos cifrados que permitan recuperar la operación.",
+    "actors": [
+      "Dueña y administradora del negocio: registra pedidos y consulta ventas.",
+      "Clientes: ingresan datos personales y detalles del pedido desde Internet.",
+      "Administrador TI (admin05): opera la infraestructura y los respaldos.",
+      "Desarrollador (dev05): mantiene la aplicación y la base de datos.",
+      "Auditor (audit05): verifica controles, evidencias y cumplimiento."
+    ],
+    "processes": [
+      "Recepción y registro de pedidos con datos del cliente y del producto.",
+      "Consulta de pedidos y métricas de venta para la toma de decisiones.",
+      "Administración de catálogo, precios y disponibilidad.",
+      "Respaldo diario y restauración de la base de datos.",
+      "Revisión de accesos privilegiados y eventos de auditoría."
+    ],
+    "needs": [
+      "Fuente única de pedidos disponible desde Internet con alta disponibilidad.",
+      "Confidencialidad de datos personales y credenciales fuera del código.",
+      "Integridad de montos, cantidades y estados de pedido.",
+      "Trazabilidad de accesos administrativos y cambios sensibles.",
+      "Recuperación verificada ante pérdida de datos o falla de la instancia."
+    ],
+    "characteristics": [
+      {
+        "title": "Exposición pública controlada",
+        "detail": "La aplicación debe ser accesible desde Internet, pero la base de datos no puede tener IP pública ni ruta de salida.",
+        "design": "Subred pública solo para web-05; subred privada para bd-05; Security Groups encadenados."
+      },
+      {
+        "title": "Datos personales de clientes",
+        "detail": "Se almacenan nombre, correo, teléfono y dirección, sujetos a la Ley 19.628 y la Ley 21.719.",
+        "design": "Mínimo privilegio en base de datos, HTTPS, respaldos LUKS y exclusión de secretos en evidencias."
+      },
+      {
+        "title": "Operación de pyme sin área TI",
+        "detail": "La administración debe ser simple, documentada y repetible por una sola persona.",
+        "design": "Scripts versionados, bitácora, procedimientos de restauración y sistema de gestión con PDF."
+      },
+      {
+        "title": "Demanda estacional",
+        "detail": "Las ventas se concentran en fechas especiales y pueden triplicar el tráfico habitual.",
+        "design": "Apache con PHP opcache, consultas indexadas, métricas de capacidad y plan de escalamiento vertical."
+      },
+      {
+        "title": "Continuidad del negocio",
+        "detail": "La pérdida de pedidos afecta directamente los ingresos y la confianza de los clientes.",
+        "design": "Respaldo diario, restauración probada, snapshots y RTO de 4 horas con RPO de 24 horas."
+      }
+    ],
+    "dependencies": [
+      "Sesión activa de AWS Academy Learner Lab y créditos disponibles.",
+      "Elastic IP para conservar la dirección pública de web-05.",
+      "Conectividad a Internet para instalar paquetes y publicar en Cloudflare Pages.",
+      "Repositorio GitHub para versionar el sistema y desplegar en Pages.",
+      "Credenciales de base de datos entregadas por variables de entorno, no por el repositorio."
+    ],
+    "limitations": [
+      "Learner Lab no permite administrar IAM, CloudTrail ni cifrado nativo de volúmenes EBS.",
+      "La sesión del laboratorio expira y las credenciales temporales cambian.",
+      "No se dispone de RDS administrado ni de Multi-AZ real.",
+      "La subred privada no tiene NAT Gateway permanente; la instalación requiere un mecanismo temporal.",
+      "El presupuesto de créditos limita el uso de instancias de mayor tamaño."
+    ]
+  },
+  "requirements": [
+    {
+      "id": "RF-01",
+      "type": "RF",
+      "category": "Funcional",
+      "description": "Registrar un pedido desde un formulario web con cliente, producto, cantidad, precio y estado.",
+      "priority": "Alta",
+      "criteria": "El pedido queda almacenado en MariaDB y se confirma en pantalla.",
+      "nist": "SI-10, SC-8",
+      "status": "Implementado"
+    },
+    {
+      "id": "RF-02",
+      "type": "RF",
+      "category": "Funcional",
+      "description": "Listar los pedidos almacenados en la base de datos, con cliente, producto, total y fecha.",
+      "priority": "Alta",
+      "criteria": "La vista consulta la API y muestra los registros vigentes.",
+      "nist": "AC-3, SI-10",
+      "status": "Implementado"
+    },
+    {
+      "id": "RF-03",
+      "type": "RF",
+      "category": "Funcional",
+      "description": "Mostrar métricas de ventas: total vendido, cantidad de pedidos y productos más vendidos.",
+      "priority": "Alta",
+      "criteria": "Las métricas se calculan con consultas agregadas en la base de datos.",
+      "nist": "AU-6, SI-4",
+      "status": "Implementado"
+    },
+    {
+      "id": "RF-04",
+      "type": "RF",
+      "category": "Funcional",
+      "description": "Administrar el catálogo de productos y categorías utilizado por el formulario.",
+      "priority": "Media",
+      "criteria": "El catálogo se obtiene de tablas relacionadas y alimenta el selector de productos.",
+      "nist": "CM-2, AC-3",
+      "status": "Implementado"
+    },
+    {
+      "id": "RF-05",
+      "type": "RF",
+      "category": "Funcional",
+      "description": "Validar datos de entrada en cliente y servidor antes de insertar un pedido.",
+      "priority": "Alta",
+      "criteria": "Se rechazan correos inválidos, cantidades no positivas y precios negativos.",
+      "nist": "SI-10, SI-11",
+      "status": "Implementado"
+    },
+    {
+      "id": "RF-06",
+      "type": "RF",
+      "category": "Funcional",
+      "description": "Filtrar y buscar pedidos por cliente, estado o producto.",
+      "priority": "Media",
+      "criteria": "El filtro se aplica sobre la consulta SQL con parámetros preparados.",
+      "nist": "AC-3, SI-10",
+      "status": "Implementado"
+    },
+    {
+      "id": "RF-07",
+      "type": "RF",
+      "category": "Funcional",
+      "description": "Ejecutar un respaldo diario de la base de datos en un volumen cifrado.",
+      "priority": "Alta",
+      "criteria": "El cron genera el respaldo a las 02:00 y conserva siete días.",
+      "nist": "CP-9, CP-10",
+      "status": "Implementado"
+    },
+    {
+      "id": "RF-08",
+      "type": "RF",
+      "category": "Funcional",
+      "description": "Registrar eventos de acceso privilegiado y cambios sensibles del sistema.",
+      "priority": "Alta",
+      "criteria": "auditd registra sudo, passwd, sudoers, sshd_config y accesos SSH.",
+      "nist": "AU-2, AU-12",
+      "status": "Implementado"
+    },
+    {
+      "id": "RNF-01",
+      "type": "RNF",
+      "category": "Seguridad",
+      "description": "La aplicación debe usar un usuario de base de datos exclusivo con privilegios solo sobre ti3062_05.",
+      "priority": "Alta",
+      "criteria": "SHOW GRANTS no muestra ALL ni host %; solo DML sobre ti3062_05 desde 10.0.5.10.",
+      "nist": "AC-3, AC-6",
+      "status": "Implementado"
+    },
+    {
+      "id": "RNF-02",
+      "type": "RNF",
+      "category": "Disponibilidad",
+      "description": "La aplicación debe alcanzar una disponibilidad mensual objetivo de 99,5 %.",
+      "priority": "Alta",
+      "criteria": "Monitoreo de disponibilidad y reinicio automático de servicios.",
+      "nist": "CP-10, SC-7",
+      "status": "Parcial"
+    },
+    {
+      "id": "RNF-03",
+      "type": "RNF",
+      "category": "Rendimiento",
+      "description": "El listado de pedidos debe responder en menos de 2 segundos con 50 usuarios concurrentes.",
+      "priority": "Alta",
+      "criteria": "Consultas indexadas, paginación y caché de opcache habilitada.",
+      "nist": "SI-4, SC-7",
+      "status": "Implementado"
+    },
+    {
+      "id": "RNF-04",
+      "type": "RNF",
+      "category": "Seguridad",
+      "description": "Los respaldos deben permanecer cifrados en reposo mediante LUKS.",
+      "priority": "Alta",
+      "criteria": "El volumen /respaldos se monta desde un dispositivo LUKS y no se puede leer cerrado.",
+      "nist": "SC-28, SC-12",
+      "status": "Implementado"
+    },
+    {
+      "id": "RNF-05",
+      "type": "RNF",
+      "category": "Integridad",
+      "description": "Las operaciones de escritura deben usar consultas preparadas y transacciones.",
+      "priority": "Alta",
+      "criteria": "La API usa PDO con parámetros vinculados y transacción en la creación de pedidos.",
+      "nist": "SI-10, SC-8",
+      "status": "Implementado"
+    },
+    {
+      "id": "RNF-06",
+      "type": "RNF",
+      "category": "Trazabilidad",
+      "description": "Todo acceso administrativo y cambio de privilegios debe quedar auditado.",
+      "priority": "Alta",
+      "criteria": "ausearch devuelve eventos de sudo, passwd y sshd con fecha y usuario.",
+      "nist": "AU-2, AU-12, AU-6",
+      "status": "Implementado"
+    },
+    {
+      "id": "RNF-07",
+      "type": "RNF",
+      "category": "Usabilidad",
+      "description": "La interfaz debe cumplir WCAG 2.2 AA, navegación por teclado y contraste suficiente.",
+      "priority": "Media",
+      "criteria": "Foco visible, etiquetas asociadas, contraste AA y prefers-reduced-motion respetado.",
+      "nist": "SI-4",
+      "status": "Implementado"
+    },
+    {
+      "id": "RNF-08",
+      "type": "RNF",
+      "category": "Escalabilidad",
+      "description": "La arquitectura debe permitir escalar la capa web sin rediseñar la base de datos.",
+      "priority": "Media",
+      "criteria": "Separación web/BD, configuración por variables de entorno y sesiones sin estado.",
+      "nist": "SC-7, CP-10",
+      "status": "Implementado"
+    },
+    {
+      "id": "RNF-09",
+      "type": "RNF",
+      "category": "Recuperación",
+      "description": "La recuperación debe cumplir un RTO de 4 horas y un RPO de 24 horas.",
+      "priority": "Alta",
+      "criteria": "Restauración documentada y probada con conteo de registros coincidente.",
+      "nist": "CP-9, CP-10",
+      "status": "Implementado"
+    },
+    {
+      "id": "RNF-10",
+      "type": "RNF",
+      "category": "Cumplimiento",
+      "description": "Los controles deben alinearse con NIST SP 800-53 Rev. 5 y la normativa chilena de datos personales.",
+      "priority": "Alta",
+      "criteria": "Cada control tiene código NIST, requerimiento asociado y evidencia.",
+      "nist": "AC-2, AU-2, CP-9, IA-2, SC-7",
+      "status": "Implementado"
+    }
+  ],
+  "cloud": {
+    "criteria": [
+      {
+        "criterion": "Servicio de cómputo equivalente",
+        "aws": "Amazon EC2 t3.micro",
+        "azure": "Azure Virtual Machines B1s",
+        "gcp": "Compute Engine e2-micro"
+      },
+      {
+        "criterion": "Red y segmentación",
+        "aws": "VPC, subredes, Internet Gateway, Security Groups stateful",
+        "azure": "Virtual Network, subredes, Network Security Groups",
+        "gcp": "VPC global, subredes regionales, VPC firewall rules"
+      },
+      {
+        "criterion": "Almacenamiento en bloque",
+        "aws": "Amazon EBS gp3 con snapshots",
+        "azure": "Managed Disks con snapshots",
+        "gcp": "Persistent Disk con snapshots"
+      },
+      {
+        "criterion": "Costo mensual estimado (USD)",
+        "aws": "21,90",
+        "azure": "27,40",
+        "gcp": "22,80"
+      },
+      {
+        "criterion": "Seguridad gestionada incluida",
+        "aws": "Security Groups, VPC Flow Logs (no en Learner Lab), cifrado KMS (restringido)",
+        "azure": "NSG, Azure Policy, cifrado de discos",
+        "gcp": "Firewall rules, IAM, cifrado por defecto"
+      },
+      {
+        "criterion": "Disponibilidad de la región",
+        "aws": "3 zonas de disponibilidad en us-east-1",
+        "azure": "3 zonas en East US",
+        "gcp": "3 zonas en us-central1"
+      },
+      {
+        "criterion": "Ajuste al contexto académico",
+        "aws": "Créditos y laboratorio guiado por la asignatura",
+        "azure": "Requiere suscripción y créditos distintos",
+        "gcp": "Requiere proyecto y facturación propios"
+      }
+    ],
+    "alternatives": [
+      {
+        "name": "AWS Academy Learner Lab",
+        "service": "EC2 + VPC + EBS + Cloudflare Pages",
+        "security": "Security Groups stateful, subred privada sin salida, IAM restringido en el laboratorio y controles compensatorios a nivel de SO.",
+        "availability": "Una zona de disponibilidad, snapshots EBS y restauración probada; disponibilidad objetivo 99,5 %.",
+        "cost": "USD 21,90 mensual estimado",
+        "costSource": "AWS Pricing Calculator, consultado el 2026-12-06",
+        "benefits": [
+          "Alineación directa con la asignatura y créditos disponibles.",
+          "Security Groups y VPC con comportamiento equivalente a producción.",
+          "Snapshots EBS y Elastic IP incluidos en el flujo de trabajo.",
+          "Cloudflare Pages gratuito para el sistema de gestión."
+        ],
+        "limitations": [
+          "Sin IAM administrable ni CloudTrail.",
+          "Sesión temporal con expiración.",
+          "Sin cifrado EBS nativo administrable."
+        ],
+        "risks": [
+          "Pérdida de la sesión antes de la defensa.",
+          "Dependencia de una única zona de disponibilidad."
+        ],
+        "selected": true
+      },
+      {
+        "name": "Microsoft Azure",
+        "service": "Virtual Machines + Virtual Network + Managed Disks",
+        "security": "NSG por subred, Microsoft Entra ID, Azure Policy y cifrado de discos.",
+        "availability": "Zonas de disponibilidad y conjuntos de disponibilidad; SLA de 99,9 % en VM.",
+        "cost": "USD 27,40 mensual estimado",
+        "costSource": "Azure Pricing Calculator, consultado el 2026-12-06",
+        "benefits": [
+          "Integración fuerte con identidad corporativa.",
+          "Políticas de cumplimiento centralizadas.",
+          "Cifrado de discos administrado."
+        ],
+        "limitations": [
+          "Mayor costo para el mismo tamaño de instancia.",
+          "Curva de aprendizaje de RBAC y NSG.",
+          "No forma parte del entorno entregado por la asignatura."
+        ],
+        "risks": [
+          "Costos variables por egreso de datos.",
+          "Complejidad de gobierno si no existe directorio corporativo."
+        ],
+        "selected": false
+      },
+      {
+        "name": "Google Cloud Platform",
+        "service": "Compute Engine + VPC + Persistent Disk",
+        "security": "VPC firewall rules, IAM jerárquico y cifrado por defecto.",
+        "availability": "Zonas regionales y snapshots globales; SLA de 99,9 % en VM.",
+        "cost": "USD 22,80 mensual estimado",
+        "costSource": "Google Cloud Pricing Calculator, consultado el 2026-12-06",
+        "benefits": [
+          "Cifrado en reposo por defecto.",
+          "VPC global con reglas de firewall simples.",
+          "Precios competitivos en instancias pequeñas."
+        ],
+        "limitations": [
+          "Menor familiaridad del equipo con la consola.",
+          "Requiere proyecto y facturación propios.",
+          "No dispone de los créditos del laboratorio."
+        ],
+        "risks": [
+          "Configuración de cuotas iniciales.",
+          "Dependencia de una cuenta de facturación personal."
+        ],
+        "selected": false
+      }
+    ],
+    "justification": "Se selecciona AWS Academy porque entrega un entorno con créditos, VPC, EC2, EBS y Security Groups que cubren todos los requisitos del proyecto sin costo adicional para el estudiante. La comparación muestra que Azure y GCP ofrecen capacidades equivalentes, pero AWS reduce el riesgo académico y operativo al ser el entorno guiado por la asignatura. Las limitaciones de IAM, CloudTrail y cifrado EBS se compensan con identidad local, MFA TOTP, sudoers, auditd, LUKS, UFW y respaldos cifrados, manteniendo la trazabilidad exigida por NIST SP 800-53 Rev. 5."
+  },
+  "nist": [
+    {
+      "code": "AC-2",
+      "family": "Control de acceso",
+      "name": "Gestión de cuentas",
+      "risk": "Cuentas genéricas o sin propietario facilitan accesos no atribuibles.",
+      "point": "Grupos admin05, dev05 y audit05 con un usuario nominal por instancia.",
+      "layer": "Identidad",
+      "requirement": "RNF-01, RNF-10",
+      "implemented": true,
+      "evidence": "Captura de /etc/passwd y grupos funcionales"
+    },
+    {
+      "code": "AC-3",
+      "family": "Control de acceso",
+      "name": "Aplicación del acceso",
+      "risk": "Usuarios o procesos acceden a datos fuera de su función.",
+      "point": "Usuario MariaDB tienda05 con DML solo sobre ti3062_05 desde 10.0.5.10.",
+      "layer": "Aplicación",
+      "requirement": "RF-02, RNF-01",
+      "implemented": true,
+      "evidence": "SHOW GRANTS FOR 'tienda05'@'10.0.5.10'"
+    },
+    {
+      "code": "AC-6",
+      "family": "Control de acceso",
+      "name": "Mínimo privilegio",
+      "risk": "Un compromiso de la aplicación escala a toda la base de datos.",
+      "point": "Permisos DML acotados, sin ALL y sin host %; sudoers por área.",
+      "layer": "Identidad",
+      "requirement": "RNF-01, RNF-10",
+      "implemented": true,
+      "evidence": "SHOW GRANTS y /etc/sudoers.d"
+    },
+    {
+      "code": "AC-6(9)",
+      "family": "Control de acceso",
+      "name": "Registro del uso de funciones privilegiadas",
+      "risk": "No se puede reconstruir quién ejecutó una acción administrativa.",
+      "point": "auditd registra sudo y cambios de privilegios.",
+      "layer": "Sistema operativo",
+      "requirement": "RF-08, RNF-06",
+      "implemented": true,
+      "evidence": "ausearch -k sudo_activity"
+    },
+    {
+      "code": "AC-17",
+      "family": "Control de acceso",
+      "name": "Acceso remoto",
+      "risk": "Acceso SSH abierto a Internet permite fuerza bruta y movimiento lateral.",
+      "point": "SSH a web-05 solo desde la IP del estudiante; a bd-05 solo desde web-05.",
+      "layer": "Red",
+      "requirement": "RNF-01, RNF-06",
+      "implemented": true,
+      "evidence": "Reglas sg-web-05 y sg-bd-05"
+    },
+    {
+      "code": "AU-2",
+      "family": "Auditoría",
+      "name": "Eventos auditables",
+      "risk": "Eventos relevantes no se registran y no hay evidencia de incidentes.",
+      "point": "Reglas sobre sudo, /etc/passwd, /etc/sudoers, sshd_config y sesiones SSH.",
+      "layer": "Sistema operativo",
+      "requirement": "RF-08, RNF-06",
+      "implemented": true,
+      "evidence": "auditctl -l y ausearch"
+    },
+    {
+      "code": "AU-6",
+      "family": "Auditoría",
+      "name": "Revisión, análisis y reporte de auditoría",
+      "risk": "Los registros existen pero no se revisan ni se convierten en acciones.",
+      "point": "Revisión semanal de ausearch y tabla de hallazgos del sistema.",
+      "layer": "Sistema operativo",
+      "requirement": "RNF-06, RNF-10",
+      "implemented": true,
+      "evidence": "Bitácora de revisión y hallazgo H-07"
+    },
+    {
+      "code": "AU-12",
+      "family": "Auditoría",
+      "name": "Generación de registros de auditoría",
+      "risk": "La ausencia de registros impide atribuir acciones y detectar abuso.",
+      "point": "auditd activo en web-05 y bd-05 con retención local.",
+      "layer": "Sistema operativo",
+      "requirement": "RF-08, RNF-06",
+      "implemented": true,
+      "evidence": "systemctl status auditd y /var/log/audit"
+    },
+    {
+      "code": "CM-2",
+      "family": "Gestión de configuración",
+      "name": "Configuración basal",
+      "risk": "Configuraciones divergentes introducen vulnerabilidades no controladas.",
+      "point": "Línea base documentada de SO, Apache, PHP, MariaDB, SSH, UFW y auditd.",
+      "layer": "Sistema operativo",
+      "requirement": "RNF-10",
+      "implemented": true,
+      "evidence": "Scripts y bitácora de implementación"
+    },
+    {
+      "code": "CP-9",
+      "family": "Contingencia",
+      "name": "Respaldo de información del sistema",
+      "risk": "Pérdida de pedidos y datos de clientes sin posibilidad de recuperación.",
+      "point": "Respaldo diario 02:00, retención 7 días y volumen LUKS /respaldos.",
+      "layer": "Sistema operativo",
+      "requirement": "RF-07, RNF-09",
+      "implemented": true,
+      "evidence": "Cron, mysqldump y restauración P10"
+    },
+    {
+      "code": "CP-10",
+      "family": "Contingencia",
+      "name": "Recuperación y reconstitución del sistema",
+      "risk": "Una falla de instancia o volumen deja el servicio fuera de línea más allá del RTO.",
+      "point": "Snapshots EBS, restauración probada e infraestructura reproducible.",
+      "layer": "Proveedor",
+      "requirement": "RNF-09",
+      "implemented": true,
+      "evidence": "Snapshots y prueba de restauración"
+    },
+    {
+      "code": "IA-2",
+      "family": "Identificación y autenticación",
+      "name": "Identificación y autenticación de usuarios",
+      "risk": "Suplantación de administradores o desarrolladores.",
+      "point": "Llaves ED25519 por usuario y MFA TOTP para el grupo administrador.",
+      "layer": "Identidad",
+      "requirement": "RNF-01, RNF-10",
+      "implemented": true,
+      "evidence": "sshd_config, google-authenticator y pruebas P5-P6"
+    },
+    {
+      "code": "IA-2(1)",
+      "family": "Identificación y autenticación",
+      "name": "Autenticación multifactor para acceso privilegiado",
+      "risk": "El robo de una llave privada permite acceso administrativo total.",
+      "point": "PAM TOTP obligatorio para admin05 en SSH.",
+      "layer": "Identidad",
+      "requirement": "RNF-01",
+      "implemented": true,
+      "evidence": "Login con OTP y rechazo sin OTP"
+    },
+    {
+      "code": "IA-5(1)",
+      "family": "Identificación y autenticación",
+      "name": "Autenticación basada en contraseña y claves",
+      "risk": "Contraseñas débiles o reutilizadas comprometen cuentas.",
+      "point": "PasswordAuthentication no; ED25519 con passphrase; secretos fuera del código.",
+      "layer": "Identidad",
+      "requirement": "RNF-01, RNF-05",
+      "implemented": true,
+      "evidence": "sshd -T y árbol de llaves"
+    },
+    {
+      "code": "RA-5",
+      "family": "Evaluación de riesgos",
+      "name": "Escaneo de vulnerabilidades",
+      "risk": "Puertos expuestos y servicios obsoletos pasan desapercibidos.",
+      "point": "nmap a bd-05 desde Internet y revisión de actualizaciones.",
+      "layer": "Red",
+      "requirement": "RNF-02, RNF-10",
+      "implemented": true,
+      "evidence": "Prueba P2 y apt list --upgradable"
+    },
+    {
+      "code": "SC-7",
+      "family": "Protección de comunicaciones",
+      "name": "Protección de límites",
+      "risk": "La base de datos queda alcanzable desde redes no confiables.",
+      "point": "Subred privada sin IGW, sin IP pública y SG que solo acepta 3306 desde sg-web-05.",
+      "layer": "Red",
+      "requirement": "RNF-01, RNF-08",
+      "implemented": true,
+      "evidence": "Tabla de rutas privada y pruebas P2-P4"
+    },
+    {
+      "code": "SC-7(3)",
+      "family": "Protección de comunicaciones",
+      "name": "Límites de acceso a la red",
+      "risk": "Reglas amplias permiten movimiento lateral.",
+      "point": "Security Groups encadenados y UFW coherente en ambos hosts.",
+      "layer": "Red",
+      "requirement": "RNF-01, RNF-10",
+      "implemented": true,
+      "evidence": "ufw status y sg rules"
+    },
+    {
+      "code": "SC-8",
+      "family": "Protección de comunicaciones",
+      "name": "Confidencialidad e integridad de la transmisión",
+      "risk": "Datos de clientes y credenciales viajan en claro.",
+      "point": "HTTPS con TLS, HSTS y conexión PHP-MariaDB por red privada.",
+      "layer": "Aplicación",
+      "requirement": "RNF-05, RNF-10",
+      "implemented": true,
+      "evidence": "certificado TLS y curl -I https"
+    },
+    {
+      "code": "SC-12",
+      "family": "Protección de comunicaciones",
+      "name": "Establecimiento y gestión de claves",
+      "risk": "Claves sin custodia permiten descifrar respaldos.",
+      "point": "Clave LUKS resguardada fuera del repositorio y passphrase ED25519.",
+      "layer": "Sistema operativo",
+      "requirement": "RNF-04",
+      "implemented": true,
+      "evidence": "cryptsetup luksDump sin mostrar la clave"
+    },
+    {
+      "code": "SC-28",
+      "family": "Protección de comunicaciones",
+      "name": "Protección de información en reposo",
+      "risk": "El volumen de respaldo puede leerse si se extrae o se monta indebidamente.",
+      "point": "Volumen LUKS /respaldos y snapshots protegidos por el cifrado del SO.",
+      "layer": "Sistema operativo",
+      "requirement": "RNF-04, RNF-09",
+      "implemented": true,
+      "evidence": "Prueba P8 con volumen cerrado"
+    },
+    {
+      "code": "SI-2",
+      "family": "Integridad del sistema",
+      "name": "Gestión de parches",
+      "risk": "Vulnerabilidades conocidas permanecen explotables.",
+      "point": "unattended-upgrades y revisión semanal de paquetes.",
+      "layer": "Sistema operativo",
+      "requirement": "RNF-02, RNF-10",
+      "implemented": true,
+      "evidence": "apt-daily y bitácora de parches"
+    },
+    {
+      "code": "SI-4",
+      "family": "Integridad del sistema",
+      "name": "Monitoreo del sistema",
+      "risk": "Ataques o fallas no se detectan a tiempo.",
+      "point": "auditd, logs de Apache y métricas del sistema de gestión.",
+      "layer": "Aplicación",
+      "requirement": "RF-03, RNF-02",
+      "implemented": true,
+      "evidence": "Dashboard y revisión de logs"
+    },
+    {
+      "code": "SI-10",
+      "family": "Integridad del sistema",
+      "name": "Validación de entradas",
+      "risk": "Inyección SQL o datos corruptos alteran pedidos.",
+      "point": "Validación doble y consultas preparadas PDO.",
+      "layer": "Aplicación",
+      "requirement": "RF-05, RNF-05",
+      "implemented": true,
+      "evidence": "Código api.php y pruebas de validación"
+    }
+  ],
+  "layers": [
+    {
+      "name": "Identidad",
+      "objective": "Atribuir cada acción a una persona y exigir segundo factor en administración.",
+      "technicalRole": "Usuarios nominales, grupos funcionales, llaves ED25519, MFA TOTP y sudoers restringido.",
+      "controls": ["AC-2", "AC-6", "IA-2", "IA-2(1)", "IA-5(1)"]
+    },
+    {
+      "name": "Red",
+      "objective": "Aislar la base de datos y limitar la superficie de entrada.",
+      "technicalRole": "VPC-05, subred pública/privada, IGW, tablas de ruta y Security Groups encadenados.",
+      "controls": ["AC-17", "RA-5", "SC-7", "SC-7(3)"]
+    },
+    {
+      "name": "Aplicación",
+      "objective": "Validar entradas, proteger sesiones y mantener integridad de pedidos.",
+      "technicalRole": "Apache/PHP, PDO con consultas preparadas, validación doble, HTTPS y permisos mínimos de BD.",
+      "controls": ["AC-3", "SC-8", "SI-4", "SI-10"]
+    },
+    {
+      "name": "Sistema operativo",
+      "objective": "Endurecer el host, auditar privilegios y cifrar respaldos.",
+      "technicalRole": "SSH endurecido, UFW, auditd, LUKS, parches automáticos y cron de respaldo.",
+      "controls": ["AC-6(9)", "AU-2", "AU-12", "CP-9", "SC-28", "SI-2"]
+    },
+    {
+      "name": "Proveedor",
+      "objective": "Aprovechar aislamiento físico, snapshots y disponibilidad de la nube.",
+      "technicalRole": "AWS EC2/EBS, snapshots, Elastic IP y Cloudflare Pages como CDN del sistema de gestión.",
+      "controls": ["CP-10", "SC-7"]
+    }
+  ],
+  "logbook": [
+    {
+      "date": "2026-10-26",
+      "title": "Creación de VPC-05 y subredes",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "Se creó la VPC 10.0.0.0/16 con subred pública 10.0.5.0/24 y privada 10.0.6.0/24. Se habilitó DNS y se asoció la tabla de rutas pública al Internet Gateway.",
+      "evidence": "VPC-05 creada; subredes asociadas",
+      "task": "T-09",
+      "nist": "SC-7"
+    },
+    {
+      "date": "2026-10-28",
+      "title": "Tablas de ruta y aislamiento de la subred privada",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "La tabla pública apunta a igw-05 con 0.0.0.0/0. La tabla privada solo contiene la ruta local; no se creó NAT Gateway permanente.",
+      "evidence": "RTB privada sin ruta 0.0.0.0/0",
+      "task": "T-10",
+      "nist": "SC-7, SC-7(3)"
+    },
+    {
+      "date": "2026-10-29",
+      "title": "Security Groups de mínimo privilegio",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "sg-web-05 permite 80/443 desde 0.0.0.0/0 y 22 solo desde la IP del estudiante. sg-bd-05 permite 3306 solo desde sg-web-05 y 22 solo desde sg-web-05 como bastión.",
+      "evidence": "Matriz de reglas y captura de consola",
+      "task": "T-07",
+      "nist": "AC-17, SC-7"
+    },
+    {
+      "date": "2026-10-30",
+      "title": "Aprovisionamiento de web-05 y bd-05",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "web-05 se creó en la subred pública con Elastic IP. bd-05 se creó en la subred privada, sin IP pública automática. Ambas con Ubuntu Server 24.04 LTS y volumen gp3.",
+      "evidence": "Consola EC2 con IP privada 10.0.5.10 y 10.0.6.10",
+      "task": "T-11,T-12",
+      "nist": "SC-7, CP-10"
+    },
+    {
+      "date": "2026-11-03",
+      "title": "Instalación de Apache, PHP y MariaDB",
+      "responsible": "dev05",
+      "role": "Desarrollo",
+      "description": "Se instalaron Apache 2.4, PHP 8.3 con pdo_mysql y MariaDB 10.11. La base ti3062_05 se cargó con schema.sql y datos de catálogo.",
+      "evidence": "php -v, mariadb --version y tablas creadas",
+      "task": "T-13,T-14",
+      "nist": "CM-2"
+    },
+    {
+      "date": "2026-11-06",
+      "title": "Despliegue de Tienda Aurora",
+      "responsible": "dev05",
+      "role": "Desarrollo",
+      "description": "Se publicó el frontend y api.php. Un pedido de prueba se insertó y se listó desde MariaDB, confirmando la conexión web-05 hacia bd-05.",
+      "evidence": "Pedido #1 visible en la tabla y en la base",
+      "task": "T-15",
+      "nist": "SI-10, SC-8"
+    },
+    {
+      "date": "2026-11-10",
+      "title": "Creación de grupos y usuarios funcionales",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "Se crearon admin05, dev05 y audit05, con un usuario nominal por grupo en cada instancia. Los directorios /srv/admin05, /srv/dev05 y /srv/audit05 tienen permisos 750.",
+      "evidence": "getent group y ls -ld /srv/*",
+      "task": "T-16",
+      "nist": "AC-2, AC-6"
+    },
+    {
+      "date": "2026-11-12",
+      "title": "Hardening SSH y llaves ED25519",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "Se configuró PermitRootLogin no, PasswordAuthentication no, MaxAuthTries 3, ClientAliveInterval 300, ClientAliveCountMax 2, MaxSessions 3 y AllowGroups. Cada usuario generó su llave ED25519.",
+      "evidence": "sshd -T y rechazo de contraseña",
+      "task": "T-17",
+      "nist": "IA-2, IA-5(1), AC-17"
+    },
+    {
+      "date": "2026-11-13",
+      "title": "MFA TOTP para administración",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "Se instaló libpam-google-authenticator y se configuró PAM para exigir OTP al grupo administrador. El secreto quedó fuera de las evidencias.",
+      "evidence": "Login con OTP exitoso y rechazo sin OTP",
+      "task": "T-18",
+      "nist": "IA-2(1)"
+    },
+    {
+      "date": "2026-11-14",
+      "title": "Reglas de sudoers por área",
+      "responsible": "audit05",
+      "role": "Auditoría",
+      "description": "Se crearon reglas en /etc/sudoers.d para administración, desarrollo y auditoría. Ningún grupo no administrador recibió ALL.",
+      "evidence": "visudo -c y archivos por área",
+      "task": "T-19",
+      "nist": "AC-6, AC-6(9)"
+    },
+    {
+      "date": "2026-11-17",
+      "title": "Firewall UFW alineado con Security Groups",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "web-05 permite 22/tcp desde la IP del estudiante y 80/443 desde cualquier origen. bd-05 permite 22 y 3306 solo desde 10.0.5.10. Política por defecto deny incoming.",
+      "evidence": "ufw status verbose en ambas instancias",
+      "task": "T-20",
+      "nist": "SC-7(3)"
+    },
+    {
+      "date": "2026-11-19",
+      "title": "auditd con reglas de privilegios",
+      "responsible": "audit05",
+      "role": "Auditoría",
+      "description": "Se agregaron reglas para sudo, /etc/passwd, /etc/sudoers, sshd_config y sesiones SSH. Los eventos se revisan semanalmente con ausearch.",
+      "evidence": "auditctl -l y ausearch -k sudo_activity",
+      "task": "T-21",
+      "nist": "AU-2, AU-12"
+    },
+    {
+      "date": "2026-11-23",
+      "title": "Volumen LUKS /respaldos y cron de backup",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "Se creó un volumen EBS adicional, se cifró con LUKS y se montó en /respaldos. El script backup_bd.sh ejecuta mysqldump diario a las 02:00 y conserva siete días.",
+      "evidence": "cryptsetup luksDump y crontab -l",
+      "task": "T-22",
+      "nist": "CP-9, SC-28"
+    },
+    {
+      "date": "2026-11-25",
+      "title": "Restauración de respaldo verificada",
+      "responsible": "audit05",
+      "role": "Auditoría",
+      "description": "Se restauró el respaldo en la base tienda_05_restore y se comparó el conteo de pedidos con producción. Los totales coincidieron.",
+      "evidence": "SELECT COUNT(*) antes y después",
+      "task": "T-23",
+      "nist": "CP-9, CP-10"
+    },
+    {
+      "date": "2026-11-27",
+      "title": "Pruebas P1 a P4 ejecutadas",
+      "responsible": "audit05",
+      "role": "Auditoría",
+      "description": "Se verificó acceso web, ausencia de exposición de la BD, conexión web-BD y fallo de salida a Internet desde bd-05.",
+      "evidence": "Capturas P1-P4 y salidas de comando",
+      "task": "T-24",
+      "nist": "AC-17, SC-7"
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Pruebas P5 a P8 ejecutadas",
+      "responsible": "audit05",
+      "role": "Auditoría",
+      "description": "Se verificó rechazo de contraseña y root, rechazo de SSH administrativo sin TOTP, denegación de sudo no autorizado y volumen LUKS ilegible al estar cerrado.",
+      "evidence": "Capturas P5-P8 y ausearch",
+      "task": "T-24",
+      "nist": "IA-2(1), AC-6(9), SC-28"
+    },
+    {
+      "date": "2026-12-02",
+      "title": "Snapshots de web-05 y bd-05",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "Se crearon snapshots de los volúmenes raíz y del volumen de respaldos, con etiquetas que indican instancia, fecha y número de lista.",
+      "evidence": "Consola EBS con snapshots disponibles",
+      "task": "T-25",
+      "nist": "CP-10"
+    },
+    {
+      "date": "2026-12-05",
+      "title": "Generación del documento técnico desde el sistema",
+      "responsible": "dev05",
+      "role": "Desarrollo",
+      "description": "Se modificó un estado de tarea y se regeneró el PDF verificando que la sección 1 reflejara el cambio. El documento se genera desde el estado, sin textos fijos.",
+      "evidence": "PDF secciones 0-7 y diff de avance",
+      "task": "T-26",
+      "nist": "CM-2"
+    }
+  ],
+  "tests": [
+    {
+      "id": "P1",
+      "name": "Acceso a la aplicación desde Internet",
+      "objective": "Verificar que la app es operativa por 80/443 e inserta y lista pedidos.",
+      "command": "curl -I http://<ELASTIC_IP_WEB> y registro de pedido desde el navegador",
+      "expected": "HTTP 200/301 y pedido visible en el listado",
+      "obtained": "HTTP 200; pedido insertado y listado desde MariaDB",
+      "result": "Aprobada",
+      "evidence": "captura-p1-acceso-web.png",
+      "nist": "SC-7, SI-10",
+      "date": "2026-11-27"
+    },
+    {
+      "id": "P2",
+      "name": "Escaneo de la base de datos desde Internet",
+      "objective": "Confirmar que bd-05 no es alcanzable ni tiene IP pública.",
+      "command": "nmap -Pn -p 3306,22 <IP_PUBLICA_BD>",
+      "expected": "Host no alcanzable o puertos filtrados",
+      "obtained": "Todos los puertos filtrados; bd-05 sin IP pública",
+      "result": "Aprobada",
+      "evidence": "captura-p2-nmap-bd.png",
+      "nist": "RA-5, SC-7",
+      "date": "2026-11-27"
+    },
+    {
+      "id": "P3",
+      "name": "Conexión web-05 hacia bd-05",
+      "objective": "Validar que la app se conecta con el usuario tienda05.",
+      "command": "mysql -h 10.0.6.10 -u tienda05 -p tienda_05 -e \"SELECT 1;\"",
+      "expected": "Conexión exitosa solo desde web-05",
+      "obtained": "Conexión exitosa desde 10.0.5.10",
+      "result": "Aprobada",
+      "evidence": "captura-p3-conexion-bd.png",
+      "nist": "AC-3, SC-7",
+      "date": "2026-11-27"
+    },
+    {
+      "id": "P4",
+      "name": "Salida a Internet desde bd-05",
+      "objective": "Demostrar que la subred privada no tiene egreso permanente.",
+      "command": "curl -m 5 https://example.com",
+      "expected": "Timeout o fallo de resolución",
+      "obtained": "Timeout; tabla de rutas privada sin 0.0.0.0/0",
+      "result": "Aprobada",
+      "evidence": "captura-p4-sin-salida.png",
+      "nist": "SC-7, SC-7(3)",
+      "date": "2026-11-27"
+    },
+    {
+      "id": "P5",
+      "name": "SSH con contraseña o como root",
+      "objective": "Verificar que solo se acepta autenticación por llave y sin root.",
+      "command": "ssh root@<IP> y ssh -o PreferredAuthentications=password usuario@<IP>",
+      "expected": "Permission denied (publickey)",
+      "obtained": "Rechazo de root y de autenticación por contraseña",
+      "result": "Aprobada",
+      "evidence": "captura-p5-ssh-rechazo.png",
+      "nist": "IA-2, IA-5(1)",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "P6",
+      "name": "SSH administrativo sin TOTP",
+      "objective": "Comprobar que admin05 requiere segundo factor.",
+      "command": "ssh admin05@<IP> con llave válida y sin código OTP",
+      "expected": "Acceso rechazado hasta ingresar OTP",
+      "obtained": "Rechazo sin OTP; acceso exitoso con OTP vigente",
+      "result": "Aprobada",
+      "evidence": "captura-p6-mfa.png",
+      "nist": "IA-2(1)",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "P7",
+      "name": "Comando no autorizado en sudoers",
+      "objective": "Verificar denegación y registro en auditd.",
+      "command": "sudo cat /etc/shadow como dev05",
+      "expected": "Permiso denegado y evento en ausearch",
+      "obtained": "Denegado; evento registrado con UID y comando",
+      "result": "Aprobada",
+      "evidence": "captura-p7-sudo-auditd.png",
+      "nist": "AC-6, AC-6(9), AU-12",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "P8",
+      "name": "Lectura del volumen LUKS cerrado",
+      "objective": "Demostrar que los respaldos son ilegibles sin descifrado.",
+      "command": "cryptsetup close respaldos05; mount /dev/mapper/respaldos05 /respaldos",
+      "expected": "El dispositivo mapper no existe y los datos no son legibles",
+      "obtained": "Mount falla; strings sobre el volumen no revela pedidos",
+      "result": "Aprobada",
+      "evidence": "captura-p8-luks.png",
+      "nist": "SC-28, SC-12",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "P9",
+      "name": "Coherencia UFW y Security Groups",
+      "objective": "Verificar que el firewall de host no amplía la exposición.",
+      "command": "sudo ufw status verbose en web-05 y bd-05",
+      "expected": "Default deny incoming y reglas equivalentes a los SG",
+      "obtained": "Reglas coincidentes; SSH de bd-05 solo desde 10.0.5.10",
+      "result": "Aprobada",
+      "evidence": "captura-p9-ufw.png",
+      "nist": "SC-7(3)",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "P10",
+      "name": "Restauración de respaldo",
+      "objective": "Confirmar que el respaldo permite recuperar los pedidos.",
+      "command": "Restaurar dump en tienda_05_restore y comparar COUNT(*)",
+      "expected": "Conteo de pedidos coincide con producción",
+      "obtained": "Conteo coincidente; integridad verificada",
+      "result": "Aprobada",
+      "evidence": "captura-p10-restauracion.png",
+      "nist": "CP-9, CP-10",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "P11",
+      "name": "Importación JSON y regeneración del PDF",
+      "objective": "Verificar que el sistema restaura el proyecto y refleja cambios en el PDF.",
+      "command": "Importar proyecto-05.json, modificar una tarea y generar PDF",
+      "expected": "El estado se restaura y el PDF muestra el cambio",
+      "obtained": "Importación completa y PDF actualizado con el nuevo estado",
+      "result": "Aprobada",
+      "evidence": "captura-p11-json-pdf.png",
+      "nist": "CM-2, AU-6",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "P12",
+      "name": "Privilegios mínimos del usuario de base de datos",
+      "objective": "Confirmar que tienda05 no tiene ALL ni acceso remoto amplio.",
+      "command": "SHOW GRANTS FOR 'tienda05'@'10.0.5.10';",
+      "expected": "Solo SELECT, INSERT, UPDATE, DELETE sobre ti3062_05.*",
+      "obtained": "Grants acotados; sin ALL y sin host %",
+      "result": "Aprobada",
+      "evidence": "captura-p12-grants.png",
+      "nist": "AC-3, AC-6",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "P13",
+      "name": "Autenticación TOTP exitosa",
+      "objective": "Validar que el segundo factor funciona para administración.",
+      "command": "ssh admin05@<IP> con llave ED25519 y OTP vigente",
+      "expected": "Acceso concedido y registro en auth.log",
+      "obtained": "Acceso concedido; evento SSH registrado",
+      "result": "Aprobada",
+      "evidence": "captura-p13-totp-ok.png",
+      "nist": "IA-2(1), AU-2",
+      "date": "2026-11-29"
+    }
+  ],
+  "findings": [
+    {
+      "id": "H-01",
+      "title": "IAM y CloudTrail no administrables en Learner Lab",
+      "type": "Desviación",
+      "description": "La cuenta del laboratorio no permite crear políticas IAM ni consultar CloudTrail, por lo que los controles de identidad y auditoría del proveedor no pueden evidenciarse directamente.",
+      "requirement": "RNF-01, RNF-06, RNF-10",
+      "nist": "AC-2, AU-2, AU-12",
+      "impact": "Medio: se pierde trazabilidad a nivel de API de AWS.",
+      "action": "Se implementaron controles compensatorios en el SO: usuarios nominales, MFA TOTP, sudoers, auditd y revisión semanal.",
+      "status": "Mitigado",
+      "date": "2026-11-10",
+      "evidence": "Bitácora T-16 a T-21"
+    },
+    {
+      "id": "H-02",
+      "title": "bd-05 recibió IP pública durante el aprovisionamiento",
+      "type": "Falla",
+      "description": "La configuración inicial de la instancia asignó automáticamente una IP pública, contradiciendo el aislamiento de la subred privada.",
+      "requirement": "RNF-01, RNF-08",
+      "nist": "SC-7",
+      "impact": "Alto: la base de datos quedaba expuesta a Internet.",
+      "action": "Se desasoció la IP pública, se deshabilitó la asignación automática y se repitió la prueba P2.",
+      "status": "Corregido",
+      "date": "2026-10-31",
+      "evidence": "Captura antes/después y P2"
+    },
+    {
+      "id": "H-03",
+      "title": "PasswordAuthentication habilitado en la línea base",
+      "type": "Falla",
+      "description": "La configuración inicial de SSH permitía autenticación por contraseña, debilitando el control de identidad.",
+      "requirement": "RNF-01",
+      "nist": "IA-2, IA-5(1)",
+      "impact": "Alto: exposición a fuerza bruta y reutilización de credenciales.",
+      "action": "Se aplicó PasswordAuthentication no, se reinició sshd y se validó con sshd -T y P5.",
+      "status": "Corregido",
+      "date": "2026-11-11",
+      "evidence": "sshd -T y P5"
+    },
+    {
+      "id": "H-04",
+      "title": "Primer respaldo falló por permisos del directorio",
+      "type": "Falla",
+      "description": "El cron no pudo escribir el dump porque el usuario de respaldo no tenía permiso sobre /respaldos/diario.",
+      "requirement": "RF-07, RNF-09",
+      "nist": "CP-9",
+      "impact": "Medio: se habría incumplido el RPO de 24 horas.",
+      "action": "Se corrigieron propietario y permisos 750, se ejecutó el script manualmente y se verificó el archivo.",
+      "status": "Corregido",
+      "date": "2026-11-21",
+      "evidence": "Log del cron y listado del respaldo"
+    },
+    {
+      "id": "H-05",
+      "title": "Salida temporal a Internet para instalar paquetes",
+      "type": "Comportamiento esperado",
+      "description": "Para instalar MariaDB se habilitó temporalmente una ruta de egreso; el estado final debía quedar sin salida.",
+      "requirement": "RNF-01",
+      "nist": "SC-7",
+      "impact": "Bajo: riesgo controlado durante la ventana de instalación.",
+      "action": "Se eliminó la ruta temporal y se confirmó el fallo de P4 en el estado final.",
+      "status": "Cerrado",
+      "date": "2026-11-02",
+      "evidence": "Captura de ruta temporal y P4 final"
+    },
+    {
+      "id": "H-06",
+      "title": "Desfase de reloj afectó la validación TOTP",
+      "type": "Riesgo",
+      "description": "El reloj de bd-05 tenía un desfase que provocaba rechazo intermitente de códigos TOTP.",
+      "requirement": "RNF-01",
+      "nist": "IA-2(1)",
+      "impact": "Medio: bloqueo operativo de la administración.",
+      "action": "Se habilitó chrony con sincronización NTP y se validó P13.",
+      "status": "Mitigado",
+      "date": "2026-11-13",
+      "evidence": "chronyc tracking y P13"
+    },
+    {
+      "id": "H-07",
+      "title": "Puerto 22 de bd-05 visible como filtrado",
+      "type": "Comportamiento esperado",
+      "description": "nmap mostró el puerto 22 filtrado, coherente con el Security Group que solo permite SSH desde web-05.",
+      "requirement": "RNF-01",
+      "nist": "AC-17, SC-7",
+      "impact": "Nulo: el comportamiento coincide con el diseño.",
+      "action": "Se documentó como evidencia de segmentación y no requiere corrección.",
+      "status": "Cerrado",
+      "date": "2026-11-27",
+      "evidence": "P2"
+    }
+  ],
+  "cia": [
+    {
+      "dimension": "Confidencialidad",
+      "controls": "HTTPS/TLS, usuario de BD de mínimo privilegio, LUKS en /respaldos, secretos fuera del código y MFA TOTP.",
+      "impact": "Los datos personales de clientes y las credenciales no quedan expuestos en tránsito, en reposo ni en el repositorio. Una extracción del volumen de respaldo no permite leer pedidos sin la clave LUKS."
+    },
+    {
+      "dimension": "Integridad",
+      "controls": "Consultas preparadas PDO, validación doble, transacciones, permisos DML acotados y snapshots EBS.",
+      "impact": "Los pedidos no pueden alterarse por inyección SQL ni por accesos fuera de la aplicación. La restauración probada permite volver a un estado consistente y verificable."
+    },
+    {
+      "dimension": "Disponibilidad",
+      "controls": "Subred pública con Elastic IP, Apache con reinicio automático, respaldo diario, snapshots y RTO/RPO definidos.",
+      "impact": "La tienda sigue operativa ante reinicios del servicio y puede recuperarse en menos de 4 horas con una pérdida máxima de 24 horas de pedidos. La dependencia de una sola zona se reconoce como riesgo residual."
+    }
+  ],
+  "residualRisks": [
+    {
+      "id": "R-01",
+      "risk": "Expiración de la sesión de AWS Academy antes de la defensa",
+      "probability": 4,
+      "impact": 4,
+      "level": "Alto",
+      "control": "Snapshots, JSON exportado, scripts de reconstrucción y guía de despliegue.",
+      "action": "Verificar la sesión 48 horas antes y mantener un plan de re-despliegue de 2 horas.",
+      "owner": "admin05",
+      "status": "Abierto"
+    },
+    {
+      "id": "R-02",
+      "risk": "Falla de la única zona de disponibilidad",
+      "probability": 3,
+      "impact": 5,
+      "level": "Alto",
+      "control": "Snapshots EBS, respaldo diario y restauración documentada.",
+      "action": "Evaluar RDS Multi-AZ o réplica en otra zona como mejora M-01.",
+      "owner": "admin05",
+      "status": "Abierto"
+    },
+    {
+      "id": "R-03",
+      "risk": "Compromiso de credenciales administrativas",
+      "probability": 2,
+      "impact": 5,
+      "level": "Medio",
+      "control": "ED25519 con passphrase, MFA TOTP, sudoers y auditd.",
+      "action": "Rotar llaves semestralmente y migrar secretos a un almacén dedicado.",
+      "owner": "audit05",
+      "status": "Mitigado"
+    },
+    {
+      "id": "R-04",
+      "risk": "Indisponibilidad de Cloudflare Pages para el sistema de gestión",
+      "probability": 2,
+      "impact": 3,
+      "level": "Medio",
+      "control": "Repositorio GitHub, exportación JSON y copia local del HTML.",
+      "action": "Mantener una copia offline y un despliegue alternativo en el repositorio.",
+      "owner": "dev05",
+      "status": "Mitigado"
+    },
+    {
+      "id": "R-05",
+      "risk": "Error humano durante una restauración",
+      "probability": 3,
+      "impact": 4,
+      "level": "Alto",
+      "control": "Procedimiento documentado y restauración de prueba P10.",
+      "action": "Ejecutar un simulacro trimestral y automatizar la verificación de conteos.",
+      "owner": "audit05",
+      "status": "Abierto"
+    },
+    {
+      "id": "R-06",
+      "risk": "Vulnerabilidad no parcheada en Apache, PHP o MariaDB",
+      "probability": 3,
+      "impact": 4,
+      "level": "Alto",
+      "control": "unattended-upgrades y revisión semanal de paquetes.",
+      "action": "Definir ventana de parches mensual y monitoreo de avisos de seguridad.",
+      "owner": "admin05",
+      "status": "Mitigado"
+    },
+    {
+      "id": "R-07",
+      "risk": "Denegación de servicio contra la aplicación pública",
+      "probability": 3,
+      "impact": 3,
+      "level": "Medio",
+      "control": "Security Groups, límites de Apache y monitoreo de disponibilidad.",
+      "action": "Incorporar Cloudflare Proxy/WAF y límites de tasa como mejora M-02.",
+      "owner": "dev05",
+      "status": "Abierto"
+    },
+    {
+      "id": "R-08",
+      "risk": "Extracción física o lógica del volumen de respaldos",
+      "probability": 1,
+      "impact": 5,
+      "level": "Medio",
+      "control": "LUKS, permisos 750 y clave fuera del repositorio.",
+      "action": "Rotar la clave LUKS y almacenarla en un gestor de secretos.",
+      "owner": "admin05",
+      "status": "Mitigado"
+    }
+  ],
+  "governance": [
+    {
+      "domain": "Identidad y acceso",
+      "practice": "Cuentas nominales, grupos funcionales, MFA para administración y revisión trimestral de privilegios.",
+      "evidence": "AC-2, AC-6, IA-2(1); P5-P7 y P12",
+      "alignment": "Gobierno TI: segregación de funciones y mínimo privilegio.",
+      "metric": "0 cuentas genéricas; 100 % de administradores con MFA."
+    },
+    {
+      "domain": "Monitoreo y auditoría",
+      "practice": "auditd con reglas sobre privilegios y SSH; revisión semanal de eventos y hallazgos.",
+      "evidence": "AU-2, AU-12, AU-6; ausearch y bitácora",
+      "alignment": "Gobierno TI: trazabilidad y rendición de cuentas.",
+      "metric": "100 % de eventos críticos registrados; revisión semanal sin pendientes."
+    },
+    {
+      "domain": "Continuidad y respaldo",
+      "practice": "Respaldo diario cifrado, restauración probada, snapshots y RTO/RPO definidos.",
+      "evidence": "CP-9, CP-10; P10 y snapshots EBS",
+      "alignment": "Gobierno TI: continuidad operativa y gestión de incidentes.",
+      "metric": "RTO 4 h, RPO 24 h; restauración verificada."
+    },
+    {
+      "domain": "Gestión de cambios",
+      "practice": "Bitácora por fecha, commits progresivos y revisión de configuraciones antes de aplicar.",
+      "evidence": "CM-2; repositorio y bitácora",
+      "alignment": "Gobierno TI: control de cambios y reproducibilidad.",
+      "metric": "100 % de cambios con evidencia y responsable."
+    },
+    {
+      "domain": "Cumplimiento y riesgos",
+      "practice": "Matriz NIST, análisis CIA, riesgos residuales con dueño y acciones de mejora.",
+      "evidence": "NIST SP 800-53 Rev. 5; Ley 19.628 y 21.719",
+      "alignment": "Gobierno TI: gestión integral de riesgos y cumplimiento.",
+      "metric": "100 % de riesgos residuales con control y acción."
+    }
+  ],
+  "improvements": [
+    {
+      "id": "M-01",
+      "action": "Migrar la base de datos a Amazon RDS Multi-AZ con respaldo automático.",
+      "risk": "R-02",
+      "nist": "CP-10",
+      "impact": "Reduce el tiempo de indisponibilidad ante falla de zona en aproximadamente 70 %.",
+      "status": "Planificada",
+      "evidence": "Comparativa de costo y RTO objetivo"
+    },
+    {
+      "id": "M-02",
+      "action": "Publicar la aplicación detrás de Cloudflare Proxy/WAF con límites de tasa.",
+      "risk": "R-07",
+      "nist": "SC-7",
+      "impact": "Mitiga fuerza bruta y denegación de servicio antes de llegar a web-05.",
+      "status": "Planificada",
+      "evidence": "Reglas WAF y métricas de bloqueo"
+    },
+    {
+      "id": "M-03",
+      "action": "Migrar credenciales a AWS Secrets Manager o SSM Parameter Store.",
+      "risk": "R-03",
+      "nist": "IA-5(1)",
+      "impact": "Elimina secretos del servidor y permite rotación automática.",
+      "status": "En evaluación",
+      "evidence": "Diseño de integración con la API"
+    },
+    {
+      "id": "M-04",
+      "action": "Centralizar logs en un SIEM y generar alertas por eventos críticos.",
+      "risk": "R-06",
+      "nist": "AU-6",
+      "impact": "Reduce el tiempo de detección de incidentes de días a minutos.",
+      "status": "Planificada",
+      "evidence": "Prueba de concepto de ingesta"
+    },
+    {
+      "id": "M-05",
+      "action": "Automatizar la restauración trimestral y la verificación de conteos.",
+      "risk": "R-05",
+      "nist": "CP-9",
+      "impact": "Disminuye el error humano y demuestra recuperabilidad continua.",
+      "status": "En curso",
+      "evidence": "Script de restore y reporte automático"
+    },
+    {
+      "id": "M-06",
+      "action": "Implementar monitoreo sintético de disponibilidad y alertas.",
+      "risk": "R-01, R-02",
+      "nist": "SI-4",
+      "impact": "Detecta caídas en menos de 5 minutos y activa el procedimiento de continuidad.",
+      "status": "Implementada parcialmente",
+      "evidence": "Chequeo HTTP y panel de estado"
+    }
+  ],
+  "evidences": [
+    {
+      "id": "E-01",
+      "title": "VPC-05 y subredes",
+      "description": "Consola con VPC 10.0.0.0/16, subred pública 10.0.5.0/24 y privada 10.0.6.0/24.",
+      "ref": "capturas/01-vpc-subredes.png",
+      "task": "T-09",
+      "nist": "SC-7",
+      "type": "Captura"
+    },
+    {
+      "id": "E-02",
+      "title": "Tabla de rutas privada sin salida",
+      "description": "Ruta local únicamente, sin 0.0.0.0/0 ni NAT Gateway permanente.",
+      "ref": "capturas/02-rutas-privadas.png",
+      "task": "T-10",
+      "nist": "SC-7",
+      "type": "Captura"
+    },
+    {
+      "id": "E-03",
+      "title": "Security Groups",
+      "description": "Reglas de sg-web-05 y sg-bd-05 con puertos y orígenes exactos.",
+      "ref": "capturas/03-security-groups.png",
+      "task": "T-07",
+      "nist": "AC-17, SC-7",
+      "type": "Captura"
+    },
+    {
+      "id": "E-04",
+      "title": "Instancias web-05 y bd-05",
+      "description": "Hostnames, IP privadas y ausencia de IP pública en bd-05.",
+      "ref": "capturas/04-instancias.png",
+      "task": "T-11,T-12",
+      "nist": "SC-7",
+      "type": "Captura"
+    },
+    {
+      "id": "E-05",
+      "title": "Aplicación Tienda Aurora",
+      "description": "Formulario y listado de pedidos obtenidos desde MariaDB.",
+      "ref": "capturas/05-tienda.png",
+      "task": "T-15",
+      "nist": "SI-10",
+      "type": "Captura"
+    },
+    {
+      "id": "E-06",
+      "title": "Usuarios y grupos funcionales",
+      "description": "admin05, dev05 y audit05 con permisos de directorio diferenciados.",
+      "ref": "capturas/06-usuarios-grupos.png",
+      "task": "T-16",
+      "nist": "AC-2",
+      "type": "Captura"
+    },
+    {
+      "id": "E-07",
+      "title": "Configuración SSH endurecida",
+      "description": "sshd -T con PermitRootLogin no, PasswordAuthentication no y MaxAuthTries 3.",
+      "ref": "capturas/07-sshd.png",
+      "task": "T-17",
+      "nist": "IA-5(1)",
+      "type": "Captura"
+    },
+    {
+      "id": "E-08",
+      "title": "MFA TOTP",
+      "description": "Solicitud de código OTP en el login administrativo, sin mostrar el secreto.",
+      "ref": "capturas/08-mfa.png",
+      "task": "T-18",
+      "nist": "IA-2(1)",
+      "type": "Captura"
+    },
+    {
+      "id": "E-09",
+      "title": "UFW en ambas instancias",
+      "description": "Política deny incoming y reglas coherentes con los Security Groups.",
+      "ref": "capturas/09-ufw.png",
+      "task": "T-20",
+      "nist": "SC-7(3)",
+      "type": "Captura"
+    },
+    {
+      "id": "E-10",
+      "title": "auditd y evento de sudo denegado",
+      "description": "Regla activa y evento de denegación con UID, comando y resultado.",
+      "ref": "capturas/10-auditd.png",
+      "task": "T-21",
+      "nist": "AU-12",
+      "type": "Captura"
+    },
+    {
+      "id": "E-11",
+      "title": "LUKS y respaldo diario",
+      "description": "cryptsetup luksDump sin exponer la clave, punto de montaje /respaldos y cron 02:00.",
+      "ref": "capturas/11-luks-backup.png",
+      "task": "T-22",
+      "nist": "CP-9, SC-28",
+      "type": "Captura"
+    },
+    {
+      "id": "E-12",
+      "title": "Restauración verificada",
+      "description": "Conteo de pedidos restaurados coincide con producción.",
+      "ref": "capturas/12-restauracion.png",
+      "task": "T-23",
+      "nist": "CP-10",
+      "type": "Captura"
+    },
+    {
+      "id": "E-13",
+      "title": "Pruebas P1-P8",
+      "description": "Salidas de comandos y capturas de las ocho pruebas de la pauta.",
+      "ref": "capturas/13-pruebas-p1-p8/",
+      "task": "T-24",
+      "nist": "AC-17, IA-2(1), SC-7, SC-28",
+      "type": "Captura"
+    },
+    {
+      "id": "E-14",
+      "title": "Snapshots EBS",
+      "description": "Snapshots de web-05, bd-05 y volumen de respaldos con etiquetas y fecha.",
+      "ref": "capturas/14-snapshots.png",
+      "task": "T-25",
+      "nist": "CP-10",
+      "type": "Captura"
+    },
+    {
+      "id": "E-15",
+      "title": "Documento técnico generado",
+      "description": "PDF secciones 0 a 7 generado por el sistema, con portada y URLs.",
+      "ref": "documento/TI3062-05_documento.pdf",
+      "task": "T-26",
+      "nist": "CM-2",
+      "type": "PDF"
+    }
+  ],
+  "acceptance": [
+    {
+      "item": "Sistema web de gestión publicado en Cloudflare Pages",
+      "status": "Cumple",
+      "evidence": "https://ti3062-05.pages.dev"
+    },
+    {
+      "item": "Repositorio público ti3062-05 con commits progresivos",
+      "status": "Cumple",
+      "evidence": "https://github.com/pulento-pepe/ti3062-05"
+    },
+    {
+      "item": "JSON en /data/proyecto-05.json",
+      "status": "Cumple",
+      "evidence": "data/proyecto-05.json"
+    },
+    {
+      "item": "Documento PDF generado por el sistema con secciones 0 a 7",
+      "status": "Cumple",
+      "evidence": "Botón Generar PDF del sistema"
+    },
+    {
+      "item": "Aplicación del caso distinta al sistema de gestión",
+      "status": "Cumple",
+      "evidence": "Tienda Aurora en web-05"
+    },
+    {
+      "item": "Formulario inserta y listado lee desde MariaDB",
+      "status": "Cumple",
+      "evidence": "api.php con PDO y pruebas P1/P3"
+    },
+    {
+      "item": "Usuario de BD exclusivo sin ALL y sin host %",
+      "status": "Cumple",
+      "evidence": "tienda05@10.0.5.10, grants DML"
+    },
+    {
+      "item": "VPC propia, subredes, SG, UFW, LUKS, auditd y respaldos",
+      "status": "Cumple",
+      "evidence": "Evidencias E-01 a E-14"
+    },
+    {
+      "item": "Pruebas P1-P8 documentadas con NIST",
+      "status": "Cumple",
+      "evidence": "Matriz de 13 pruebas"
+    },
+    {
+      "item": "Coherencia total del número 05",
+      "status": "Cumple",
+      "evidence": "Nombres, hosts, BD, repo y URL"
+    }
+  ]
+}
