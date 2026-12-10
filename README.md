@@ -34,7 +34,7 @@ La pauta exige **dos aplicaciones distintas**:
    - Formulario que **inserta** pedidos en la base de datos.
    - Vista que **lista** los pedidos desde la base de datos.
    - Tablas relacionadas (`categorias`, `productos`, `clientes`, `pedidos`), vista de ventas, métricas y gráfico.
-   - Usuario `tienda05@10.0.5.10` con permisos DML solo sobre `ti3062_05`; credenciales fuera del código.
+   - Usuario `tienda05@10.0.5.181` con permisos DML solo sobre `ti3062_05`; credenciales fuera del código.
    - Modo demostración automático si la API no está disponible (solo para probar la interfaz).
 
 La infraestructura, el endurecimiento y las pruebas se documentan paso a paso en la **[Guía AWS Academy](GUIA_AWS_ACADEMY.md)**.
@@ -142,9 +142,9 @@ Sin PHP/MariaDB la interfaz activa el modo demo y guarda en `localStorage`. La e
 
 Siga [`GUIA_AWS_ACADEMY.md`](GUIA_AWS_ACADEMY.md) §7–§8. Resumen:
 
-1. MariaDB en `bd-05` con `bind-address = 10.0.6.10`.
+1. MariaDB en `bd-05` con `bind-address = 10.0.6.122`.
 2. Importar `tienda/schema.sql`.
-3. Crear `tienda05@10.0.5.10` con `SELECT, INSERT, UPDATE, DELETE` sobre `ti3062_05`.
+3. Crear `tienda05@10.0.5.181` con `SELECT, INSERT, UPDATE, DELETE` sobre `ti3062_05`.
 4. Copiar `tienda/` a `web-05`, ejecutar `sudo ./deploy.sh`.
 5. Completar `/etc/tienda/config.php` (640 root:www-data).
 

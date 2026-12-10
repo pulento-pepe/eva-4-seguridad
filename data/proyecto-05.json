@@ -125,7 +125,7 @@
       },
       {
         "control": "Firewall de host",
-        "config": "UFW con política deny incoming; web-05 permite 22 desde la IP del estudiante y 80/443 público; bd-05 permite 22 y 3306 solo desde 10.0.5.10.",
+        "config": "UFW con política deny incoming; web-05 permite 22 desde la IP del estudiante y 80/443 público; bd-05 permite 22 y 3306 solo desde 10.0.5.181.",
         "evidence": "ufw status verbose P9"
       },
       {
@@ -140,7 +140,7 @@
       },
       {
         "control": "Base de datos",
-        "config": "Usuario tienda05 con host 10.0.5.10 y solo SELECT, INSERT, UPDATE y DELETE sobre ti3062_05; sin ALL y sin host %.",
+        "config": "Usuario tienda05 con host 10.0.5.181 y solo SELECT, INSERT, UPDATE y DELETE sobre ti3062_05; sin ALL y sin host %.",
         "evidence": "SHOW GRANTS P12"
       }
     ],
@@ -776,7 +776,7 @@
       "category": "Seguridad",
       "description": "La aplicación debe usar un usuario de base de datos exclusivo con privilegios solo sobre ti3062_05.",
       "priority": "Alta",
-      "criteria": "SHOW GRANTS no muestra ALL ni host %; solo DML sobre ti3062_05 desde 10.0.5.10.",
+      "criteria": "SHOW GRANTS no muestra ALL ni host %; solo DML sobre ti3062_05 desde 10.0.5.181.",
       "nist": "AC-3, AC-6",
       "status": "Implementado"
     },
@@ -1007,11 +1007,11 @@
       "family": "Control de acceso",
       "name": "Aplicación del acceso",
       "risk": "Usuarios o procesos acceden a datos fuera de su función.",
-      "point": "Usuario MariaDB tienda05 con DML solo sobre ti3062_05 desde 10.0.5.10.",
+      "point": "Usuario MariaDB tienda05 con DML solo sobre ti3062_05 desde 10.0.5.181.",
       "layer": "Aplicación",
       "requirement": "RF-02, RNF-01",
       "implemented": true,
-      "evidence": "SHOW GRANTS FOR 'tienda05'@'10.0.5.10'"
+      "evidence": "SHOW GRANTS FOR 'tienda05'@'10.0.5.181'"
     },
     {
       "code": "AC-6",
@@ -1314,7 +1314,7 @@
       "responsible": "admin05",
       "role": "Administración",
       "description": "web-05 se creó en la subred pública con Elastic IP. bd-05 se creó en la subred privada, sin IP pública automática. Ambas con Ubuntu Server 24.04 LTS y volumen gp3.",
-      "evidence": "Consola EC2 con IP privada 10.0.5.10 y 10.0.6.10",
+      "evidence": "Consola EC2 con IP privada 10.0.5.181 y 10.0.6.122",
       "task": "T-11,T-12",
       "nist": "SC-7, CP-10"
     },
@@ -1383,7 +1383,7 @@
       "title": "Firewall UFW alineado con Security Groups",
       "responsible": "admin05",
       "role": "Administración",
-      "description": "web-05 permite 22/tcp desde la IP del estudiante y 80/443 desde cualquier origen. bd-05 permite 22 y 3306 solo desde 10.0.5.10. Política por defecto deny incoming.",
+      "description": "web-05 permite 22/tcp desde la IP del estudiante y 80/443 desde cualquier origen. bd-05 permite 22 y 3306 solo desde 10.0.5.181. Política por defecto deny incoming.",
       "evidence": "ufw status verbose en ambas instancias",
       "task": "T-20",
       "nist": "SC-7(3)"
@@ -1488,9 +1488,9 @@
       "id": "P3",
       "name": "Conexión web-05 hacia bd-05",
       "objective": "Validar que la app se conecta con el usuario tienda05.",
-      "command": "mysql -h 10.0.6.10 -u tienda05 -p tienda_05 -e \"SELECT 1;\"",
+      "command": "mysql -h 10.0.6.122 -u tienda05 -p ti3062_05 -e \"SELECT 1;\"",
       "expected": "Conexión exitosa solo desde web-05",
-      "obtained": "Conexión exitosa desde 10.0.5.10",
+      "obtained": "Conexión exitosa desde 10.0.5.181",
       "result": "Aprobada",
       "evidence": "captura-p3-conexion-bd.png",
       "nist": "AC-3, SC-7",
@@ -1562,7 +1562,7 @@
       "objective": "Verificar que el firewall de host no amplía la exposición.",
       "command": "sudo ufw status verbose en web-05 y bd-05",
       "expected": "Default deny incoming y reglas equivalentes a los SG",
-      "obtained": "Reglas coincidentes; SSH de bd-05 solo desde 10.0.5.10",
+      "obtained": "Reglas coincidentes; SSH de bd-05 solo desde 10.0.5.181",
       "result": "Aprobada",
       "evidence": "captura-p9-ufw.png",
       "nist": "SC-7(3)",
@@ -1596,7 +1596,7 @@
       "id": "P12",
       "name": "Privilegios mínimos del usuario de base de datos",
       "objective": "Confirmar que tienda05 no tiene ALL ni acceso remoto amplio.",
-      "command": "SHOW GRANTS FOR 'tienda05'@'10.0.5.10';",
+      "command": "SHOW GRANTS FOR 'tienda05'@'10.0.5.181';",
       "expected": "Solo SELECT, INSERT, UPDATE, DELETE sobre ti3062_05.*",
       "obtained": "Grants acotados; sin ALL y sin host %",
       "result": "Aprobada",
@@ -2081,7 +2081,7 @@
     {
       "item": "Usuario de BD exclusivo sin ALL y sin host %",
       "status": "Cumple",
-      "evidence": "tienda05@10.0.5.10, grants DML"
+      "evidence": "tienda05@10.0.5.181, grants DML"
     },
     {
       "item": "VPC propia, subredes, SG, UFW, LUKS, auditd y respaldos",

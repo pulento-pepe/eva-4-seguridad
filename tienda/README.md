@@ -37,7 +37,7 @@ La guía completa, con VPC, Security Groups, endurecimiento y pruebas, está en 
 
 ## Seguridad aplicada
 
-- Usuario `tienda05@10.0.5.10`, solo `SELECT, INSERT, UPDATE, DELETE` sobre `ti3062_05`; sin `ALL` y sin `%`.
+- Usuario `tienda05@10.0.5.181`, solo `SELECT, INSERT, UPDATE, DELETE` sobre `ti3062_05`; sin `ALL` y sin `%`.
 - Credenciales fuera del código y fuera del repositorio (`/etc/tienda/config.php`, 640).
 - PDO con `ATTR_EMULATE_PREPARES = false`; sin concatenación de valores en SQL.
 - Validación en cliente y servidor; el precio nunca se confía al navegador.

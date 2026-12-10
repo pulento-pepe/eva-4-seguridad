@@ -1,7 +1,7 @@
 -- ============================================================
 --  TI3062-05 · Tienda Aurora
 --  Esquema de base de datos MariaDB 10.11
---  Base: ti3062_05   Usuario de aplicación: tienda05@10.0.5.10
+--  Base: ti3062_05   Usuario de aplicación: tienda05@10.0.5.181
 --
 --  Ejecutar como root en bd-05:
 --    sudo mariadb < schema.sql
@@ -143,15 +143,15 @@ INSERT INTO pedidos (cliente_id, producto_id, cantidad, precio_unitario, total, 
 -- ------------------------------------------------------------
 -- Usuario de aplicación con mínimo privilegio
 -- Ejecutar por separado, reemplazando <CLAVE_SEGURA>.
--- Host exacto 10.0.5.10 (web-05). Sin ALL y sin '%'.
+-- Host exacto 10.0.5.181 (web-05). Sin ALL y sin '%'.
 -- ------------------------------------------------------------
--- CREATE USER IF NOT EXISTS 'tienda05'@'10.0.5.10' IDENTIFIED BY '<CLAVE_SEGURA>';
--- GRANT SELECT, INSERT, UPDATE, DELETE ON ti3062_05.* TO 'tienda05'@'10.0.5.10';
+-- CREATE USER IF NOT EXISTS 'tienda05'@'10.0.5.181' IDENTIFIED BY '<CLAVE_SEGURA>';
+-- GRANT SELECT, INSERT, UPDATE, DELETE ON ti3062_05.* TO 'tienda05'@'10.0.5.181';
 -- FLUSH PRIVILEGES;
 --
 -- Verificación esperada:
---   SHOW GRANTS FOR 'tienda05'@'10.0.5.10';
+--   SHOW GRANTS FOR 'tienda05'@'10.0.5.181';
 --   +-------------------------------------------------------------------------+
---   | GRANT USAGE ON *.* TO `tienda05`@`10.0.5.10` ...                        |
+--   | GRANT USAGE ON *.* TO `tienda05`@`10.0.5.181` ...                        |
 --   | GRANT SELECT, INSERT, UPDATE, DELETE ON `ti3062_05`.* TO ...            |
 --   +-------------------------------------------------------------------------+

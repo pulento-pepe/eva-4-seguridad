@@ -18,10 +18,10 @@ Esta guía se ejecuta **desde cero** en AWS Academy Learner Lab. Cada bloque ind
 | Subred pública | `subred-publica-05` · `10.0.5.0/24` |
 | Subred privada | `subred-privada-05` · `10.0.6.0/24` |
 | Internet Gateway | `igw-05` |
-| Instancia web | `web-05` · `10.0.5.10` |
-| Instancia BD | `bd-05` · `10.0.6.10` |
+| Instancia web | `web-05` · `10.0.5.181` |
+| Instancia BD | `bd-05` · `10.0.6.122` |
 | Security Groups | `sg-web-05`, `sg-bd-05` |
-| Base de datos | `ti3062_05` · usuario `tienda05@10.0.5.10` |
+| Base de datos | `ti3062_05` · usuario `tienda05@10.0.5.181` |
 
 > **Corrección de direccionamiento.** La pauta escribe `10.NN.0.0/16` y `10.NN.1.0/24`. Con `NN = 05` eso daría `10.5.0.0/16` y `10.5.1.0/24`, dejando el tercer octeto sin uso. Para que el número de lista identifique realmente la subred se usa el tercer octeto: VPC `10.0.0.0/16`, pública `10.0.5.0/24` y privada `10.0.6.0/24`. El identificador `05` se conserva en todos los nombres (`VPC-05`, `web-05`, `bd-05`, `sg-web-05`, `sg-bd-05`).
 
@@ -223,14 +223,14 @@ exec bash
 A `bd-05` se entra por el bastión (aún sin usuarios creados, use `ubuntu`):
 
 ```bash
-ssh -i labsuser.pem -J ubuntu@EIP_WEB ubuntu@10.0.6.10
+ssh -i labsuser.pem -J ubuntu@EIP_WEB ubuntu@10.0.6.122
 sudo hostnamectl set-hostname bd-05
 exec bash
 ```
 
-> En Windows, `-J` funciona con OpenSSH reciente. Si falla, use `ssh -i labsuser.pem ubuntu@EIP_WEB` y desde ahí `ssh ubuntu@10.0.6.10` con la llave copiada. También puede usar `ProxyJump` en `~/.ssh/config`.
+> En Windows, `-J` funciona con OpenSSH reciente. Si falla, use `ssh -i labsuser.pem ubuntu@EIP_WEB` y desde ahí `ssh ubuntu@10.0.6.122` con la llave copiada. También puede usar `ProxyJump` en `~/.ssh/config`.
 
-📸 **Captura E-04:** consola EC2 con ambas instancias `running`, `web-05` con IP pública y `bd-05` con IP privada `10.0.6.10` y **sin** IP pública.
+📸 **Captura E-04:** consola EC2 con ambas instancias `running`, `web-05` con IP pública y `bd-05` con IP privada `10.0.6.122` y **sin** IP pública.
 
 ---
 
@@ -384,10 +384,10 @@ ssh -i ~/.ssh/ti3062_05_uadmin05 uadmin05@EIP_WEB
 En **bd-05** el acceso encadena dos factores por host: primero `uadmin05` + TOTP en `web-05` (bastión) y luego `uadmin05` + TOTP de `bd-05`:
 
 ```bash
-ssh -i ~/.ssh/ti3062_05_uadmin05 -J uadmin05@EIP_WEB uadmin05@10.0.6.10
+ssh -i ~/.ssh/ti3062_05_uadmin05 -J uadmin05@EIP_WEB uadmin05@10.0.6.122
 ```
 
-Si el doble TOTP complica la defensa, mantenga una sesión de `uadmin05` en `web-05` y desde ahí ejecute `ssh uadmin05@10.0.6.10`; el segundo salto pedirá el TOTP de `bd-05`.
+Si el doble TOTP complica la defensa, mantenga una sesión de `uadmin05` en `web-05` y desde ahí ejecute `ssh uadmin05@10.0.6.122`; el segundo salto pedirá el TOTP de `bd-05`.
 
 📸 **Captura E-08:** `/etc/pam.d/sshd` y el bloque `Match Group admin05` (sin semilla, sin códigos), con el hostname visible.
 📸 **P6:** intento sin TOTP rechazado.
@@ -439,8 +439,8 @@ Reemplace `IP_ESTUDIANTE` por su IP real (sin `/32` en UFW).
 ```bash
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
-sudo ufw allow from 10.0.5.10 to any port 3306 proto tcp
-sudo ufw allow from 10.0.5.10 to any port 22 proto tcp
+sudo ufw allow from 10.0.5.181 to any port 3306 proto tcp
+sudo ufw allow from 10.0.5.181 to any port 22 proto tcp
 sudo ufw --force enable
 sudo ufw status verbose
 ```
@@ -546,7 +546,7 @@ sudo sysctl -w net.ipv4.ip_forward=0
 ### 8.1 MariaDB en bd-05
 
 ```bash
-sudo sed -i "s/^bind-address.*/bind-address = 10.0.6.10/" /etc/mysql/mariadb.conf.d/50-server.cnf
+sudo sed -i "s/^bind-address.*/bind-address = 10.0.6.122/" /etc/mysql/mariadb.conf.d/50-server.cnf
 grep -q '^skip-name-resolve' /etc/mysql/mariadb.conf.d/50-server.cnf || \
   echo 'skip-name-resolve' | sudo tee -a /etc/mysql/mariadb.conf.d/50-server.cnf
 
@@ -555,7 +555,7 @@ sudo systemctl restart mariadb
 sudo ss -lntp | grep 3306
 ```
 
-Debe escuchar en `10.0.6.10:3306`, no en `0.0.0.0`.
+Debe escuchar en `10.0.6.122:3306`, no en `0.0.0.0`.
 
 Aseguramiento básico:
 
@@ -569,7 +569,7 @@ sudo mariadb -e "SELECT User, Host FROM mysql.user;"
 Desde su PC (el repositorio está en `D:\TI3062-05`):
 
 ```powershell
-scp -i .\labsuser.pem -J ubuntu@EIP_WEB .\tienda\schema.sql ubuntu@10.0.6.10:/tmp/schema.sql
+scp -i .\labsuser.pem -J ubuntu@EIP_WEB .\tienda\schema.sql ubuntu@10.0.6.122:/tmp/schema.sql
 ```
 
 En bd-05:
@@ -596,10 +596,10 @@ sudo mariadb
 ```
 
 ```sql
-CREATE USER 'tienda05'@'10.0.5.10' IDENTIFIED BY 'LA_CLAVE_GENERADA';
-GRANT SELECT, INSERT, UPDATE, DELETE ON ti3062_05.* TO 'tienda05'@'10.0.5.10';
+CREATE USER 'tienda05'@'10.0.5.181' IDENTIFIED BY 'LA_CLAVE_GENERADA';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ti3062_05.* TO 'tienda05'@'10.0.5.181';
 FLUSH PRIVILEGES;
-SHOW GRANTS FOR 'tienda05'@'10.0.5.10';
+SHOW GRANTS FOR 'tienda05'@'10.0.5.181';
 ```
 
 Debe aparecer solo `USAGE` global y `SELECT, INSERT, UPDATE, DELETE` sobre `ti3062_05`; **sin `ALL` y sin host `%`**.
@@ -647,7 +647,7 @@ Debe responder JSON con `"ok":true` y pedidos reales.
 
 ```bash
 sudo apt -y install mariadb-client
-mysql -h 10.0.6.10 -u tienda05 -p -e "SELECT COUNT(*) AS pedidos FROM ti3062_05.pedidos;"
+mysql -h 10.0.6.122 -u tienda05 -p -e "SELECT COUNT(*) AS pedidos FROM ti3062_05.pedidos;"
 ```
 
 Esta es la prueba P3.
@@ -772,7 +772,7 @@ Desde su PC, navegue a `http://EIP_WEB/`. Inserte un pedido y verifíquelo en el
 nmap -Pn -p 22,80,443,3306 EIP_WEB
 ```
 
-**Esperado:** solo 22/80/443 en `web-05`; 3306 cerrado desde Internet. En la consola, `bd-05` no tiene IP pública. Desde `web-05`, `nmap -Pn -p 3306 10.0.6.10` sí debe mostrarlo abierto (tráfico interno).
+**Esperado:** solo 22/80/443 en `web-05`; 3306 cerrado desde Internet. En la consola, `bd-05` no tiene IP pública. Desde `web-05`, `nmap -Pn -p 3306 10.0.6.122` sí debe mostrarlo abierto (tráfico interno).
 
 📸 Captura del `nmap` externo y de la ficha de `bd-05` sin IP pública.
 
@@ -780,10 +780,10 @@ nmap -Pn -p 22,80,443,3306 EIP_WEB
 
 ```bash
 # En web-05
-mysql -h 10.0.6.10 -u tienda05 -p -e "SELECT COUNT(*) FROM ti3062_05.pedidos;"
+mysql -h 10.0.6.122 -u tienda05 -p -e "SELECT COUNT(*) FROM ti3062_05.pedidos;"
 ```
 
-**Esperado:** conexión exitosa solo desde `10.0.5.10`.
+**Esperado:** conexión exitosa solo desde `10.0.5.181`.
 
 ### P4 · Salida a Internet desde bd-05
 
@@ -864,7 +864,7 @@ En el sistema de gestión: cambie el estado de una tarea → **Exportar JSON** �
 ### P12 · Privilegios mínimos del usuario de base de datos
 
 ```sql
-SHOW GRANTS FOR 'tienda05'@'10.0.5.10';
+SHOW GRANTS FOR 'tienda05'@'10.0.5.181';
 ```
 
 **Esperado:** solo DML sobre `ti3062_05`, sin `ALL`, sin `%`.
@@ -979,7 +979,7 @@ Verifique en GitHub:
 | Pregunta | Respuesta breve |
 |---|---|
 | ¿Por qué el tercer octeto? | `10.0.0.0/16` reserva el bloque; `10.0.5.0/24` y `10.0.6.0/24` identifican las subredes con NN=05 sin desperdiciar el /16. |
-| ¿Cómo impide el acceso a la BD? | `sg-bd-05` solo acepta 3306/22 desde `sg-web-05`; la subred privada no tiene ruta a Internet; UFW refuerza; MariaDB escucha en `10.0.6.10`. |
+| ¿Cómo impide el acceso a la BD? | `sg-bd-05` solo acepta 3306/22 desde `sg-web-05`; la subred privada no tiene ruta a Internet; UFW refuerza; MariaDB escucha en `10.0.6.122`. |
 | ¿Dónde está la contraseña de la BD? | En `/etc/tienda/config.php`, 640 root:www-data, fuera del repositorio. |
 | ¿Qué pasa si se cae la AZ? | RTO 4 h/RPO 24 h con snapshots y dumps; mejora: Multi-AZ y réplica. Está en la sección 7 del documento. |
 | ¿Por qué LUKS si EBS cifra? | La cuenta Learner Lab no permite administrar cifrado EBS; LUKS cifra a nivel de SO y protege el volumen adjunto y sus snapshots. |
@@ -999,7 +999,7 @@ Verifique en GitHub:
 | La app queda en modo demo | `api.php` no responde | Abra `http://EIP/api.php?action=health`, revise logs de Apache y PHP. |
 | El gráfico no aparece | CDN bloqueado | La tabla y los KPI siguen funcionando; permita `cdn.jsdelivr.net`. |
 | PDF no descarga | Bloqueador de ventanas o CDN | Permita descargas y `cdnjs.cloudflare.com`. |
-| MariaDB no escucha en 10.0.6.10 | `bind-address` incorrecto | Corrija `50-server.cnf`, reinicie y `ss -lntp`. |
+| MariaDB no escucha en 10.0.6.122 | `bind-address` incorrecto | Corrija `50-server.cnf`, reinicie y `ss -lntp`. |
 | Cloudflare da 404 | Output directory incorrecto | Use `/` o suba `index.html` y `data/` en la raíz del proyecto. |
 
 ---
@@ -1028,7 +1028,7 @@ sudo install -d -m 750 -o root -g audit05 /srv/audit05
 # ---------- bd-05 ----------
 sudo hostnamectl set-hostname bd-05
 sudo apt update && sudo apt -y install mariadb-server mariadb-client
-sudo sed -i "s/^bind-address.*/bind-address = 10.0.6.10/" /etc/mysql/mariadb.conf.d/50-server.cnf
+sudo sed -i "s/^bind-address.*/bind-address = 10.0.6.122/" /etc/mysql/mariadb.conf.d/50-server.cnf
 echo 'skip-name-resolve' | sudo tee -a /etc/mysql/mariadb.conf.d/50-server.cnf
 sudo systemctl enable --now mariadb
 sudo mariadb < /tmp/schema.sql
