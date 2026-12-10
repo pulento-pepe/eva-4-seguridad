@@ -32,10 +32,10 @@ La pauta original coloca NN en el segundo octeto (`10.NN.0.0/16`), pero debe que
 | Subred privada | `10.0.6.0/24` — sin ruta a Internet, sin IP pública |
 | Instancia web | `web-05` — Ubuntu Server, subred pública |
 | Instancia BD | `bd-05` — Ubuntu Server, subred privada |
-| IP privada web | `10.0.5.10` |
-| IP privada BD | `10.0.6.10` |
+| IP privada web | `10.0.5.181` |
+| IP privada BD | `10.0.6.122` |
 | Base de datos | `ti3062_05` |
-| Usuario de aplicación | `tienda05` con host `10.0.5.10` |
+| Usuario de aplicación | `tienda05` con host `10.0.5.181` |
 | Repositorio | `ti3062-05` |
 | URL publicada | `ti3062-05.pages.dev` |
 | Usuarios del sistema | `admin05`, `dev05`, `audit05` |
@@ -109,7 +109,7 @@ Construye y entrega:
 - No uses textos fijos para el contenido del PDF: todo debe venir de `state`.
 - No incluyas credenciales reales en el HTML, el repositorio ni las evidencias.
 - La aplicación de la tienda no debe usar datos fijos: en AWS debe leer y escribir en MariaDB.
-- El usuario de base de datos debe tener solo `SELECT, INSERT, UPDATE, DELETE` sobre `ti3062_05`, host `10.0.5.10`, nunca `%`.
+- El usuario de base de datos debe tener solo `SELECT, INSERT, UPDATE, DELETE` sobre `ti3062_05`, host `10.0.5.181`, nunca `%`.
 - Usa `prepared statements` y escapa la salida HTML.
 - Mantén consistencia absoluta con `05` en todos los nombres.
 - Antes de cerrar, valida que el HTML abre sin errores de consola, que el dashboard calcula, que el JSON se importa/exporta y que el PDF se regenera tras modificar un dato.
