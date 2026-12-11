@@ -150,8 +150,11 @@ try {
                      WHERE 1 = 1';
             $params = [];
             if ($search !== '') {
-                $sql .= ' AND (cl.nombre LIKE :q OR cl.email LIKE :q OR pr.nombre LIKE :q)';
-                $params[':q'] = '%' . $search . '%';
+                $sql .= ' AND (cl.nombre LIKE :q1 OR cl.email LIKE :q2 OR pr.nombre LIKE :q3)';
+                $like = '%' . $search . '%';
+                $params[':q1'] = $like;
+                $params[':q2'] = $like;
+                $params[':q3'] = $like;
             }
             if ($estado !== '') {
                 if (!in_array($estado, ESTADOS, true)) {
@@ -286,9 +289,13 @@ try {
                 $pedidoId = (int)$pdo->lastInsertId();
 
                 $stmt = $pdo->prepare(
-                    'UPDATE productos SET stock = stock - :cantidad WHERE id = :id AND stock >= :cantidad'
+                    'UPDATE productos SET stock = stock - :cantidad WHERE id = :id AND stock >= :minimo'
                 );
-                $stmt->execute([':cantidad' => $cantidad, ':id' => $productoId]);
+                $stmt->execute([
+                    ':cantidad' => $cantidad,
+                    ':id' => $productoId,
+                    ':minimo' => $cantidad,
+                ]);
                 if ($stmt->rowCount() !== 1) {
                     throw new RuntimeException('Stock insuficiente al confirmar el pedido.');
                 }
