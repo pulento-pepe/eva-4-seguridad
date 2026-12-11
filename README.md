@@ -39,6 +39,8 @@ La pauta exige **dos aplicaciones distintas**:
 
 La infraestructura, el endurecimiento y las pruebas se documentan paso a paso en la **[Guía AWS Academy](GUIA_AWS_ACADEMY.md)**.
 
+Si solo necesita una explicación breve de qué se construyó y por qué, lea **[`EXPLICACION_SIMPLE.md`](EXPLICACION_SIMPLE.md)** (también disponible como `documento/EXPLICACION_SIMPLE.pdf`).
+
 ---
 
 ## 2. Estructura del repositorio
@@ -63,7 +65,9 @@ TI3062-05/
 │   ├── deploy.sh               Despliegue reproducible en web-05
 │   └── README.md               Detalle de la aplicación del caso
 ├── documento/
-│   └── TI3062-05_Documento_Tecnico.pdf   Ejemplo de PDF generado por el sistema
+│   ├── TI3062-05_Documento_Tecnico.pdf   Ejemplo de PDF generado por el sistema
+│   └── EXPLICACION_SIMPLE.pdf            Resumen simple en PDF
+├── EXPLICACION_SIMPLE.md       Resumen simple: qué se creó y por qué
 ├── build.ps1                   Ensambla CSS + JS + JSON en index.html
 ├── serve.ps1                   Servidor HTTP local para pruebas
 ├── GUIA_AWS_ACADEMY.md         Guía desde cero con comandos y capturas
