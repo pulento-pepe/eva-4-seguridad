@@ -36,7 +36,7 @@ La pauta original coloca NN en el segundo octeto (`10.NN.0.0/16`), pero debe que
 | IP privada BD | `10.0.6.122` |
 | Base de datos | `ti3062_05` |
 | Usuario de aplicación | `tienda05` con host `10.0.5.181` |
-| Repositorio | `ti3062-05` |
+| Repositorio | `eva-4-seguridad` |
 | URL publicada | `ti3062-05-app.pages.dev` |
 | Usuarios del sistema | `admin05`, `dev05`, `audit05` |
 
