@@ -972,7 +972,7 @@ Verifique en GitHub:
 - [ ] `web-05` y `bd-05` encendidas; Elastic IP asociada.
 - [ ] `https://ti3062-05-app.pages.dev` operativo.
 - [ ] Repositorio público con historial de commits y `data/proyecto-05.json`.
-- [ ] Tienda Aurora inserta y lista desde MariaDB (no modo demo).
+- [ ] Tienda Aurora operativa en `http://18.214.84.255/` e inserta y lista desde MariaDB (no modo demo).
 - [ ] `SHOW GRANTS` sin `ALL` y sin `%`.
 - [ ] PDF generado desde el sistema; cambia al modificar un dato.
 - [ ] P1–P13 documentadas con capturas y control NIST.

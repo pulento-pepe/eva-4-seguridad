@@ -10,7 +10,7 @@
 | Sede | La Serena |
 | Sistema de gestión | <https://ti3062-05-app.pages.dev> |
 | Repositorio | <https://github.com/pulento-pepe/eva-4-seguridad> |
-| Aplicación del caso | `http://<ELASTIC_IP_WEB_05>/` (EC2 `web-05`) |
+| Aplicación del caso | <http://18.214.84.255/> (EC2 `web-05`) |
 | Datos del proyecto | [`data/proyecto-05.json`](data/proyecto-05.json) |
 
 ---

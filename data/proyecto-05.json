@@ -1500,7 +1500,7 @@
       "id": "P1",
       "name": "Acceso a la aplicación desde Internet",
       "objective": "Verificar que la app es operativa por 80/443 e inserta y lista pedidos.",
-      "command": "curl -s http://18.214.84.255/tienda/api.php?action=health y alta de pedido desde el navegador",
+      "command": "curl -s http://18.214.84.255/api.php?action=health y alta de pedido desde el navegador",
       "expected": "HTTP 200, conteo de pedidos desde MariaDB y pedido visible en el listado",
       "obtained": "HTTP 200; health devolvió 5 pedidos; alta y listado desde el navegador confirmados",
       "result": "Aprobada",
