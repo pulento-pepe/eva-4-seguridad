@@ -399,20 +399,24 @@ Si el doble TOTP complica la defensa, mantenga una sesión de `uadmin05` en `web
 
 ```bash
 sudo tee /etc/sudoers.d/10-admin05 >/dev/null <<'EOF'
-%admin05 ALL=(ALL:ALL) ALL
+%admin05 ALL=(ALL:ALL) NOPASSWD: ALL
 EOF
 
 sudo tee /etc/sudoers.d/20-dev05 >/dev/null <<'EOF'
-%dev05 ALL=(root) /bin/systemctl restart apache2, /bin/systemctl status apache2, /usr/bin/tee /var/www/tienda/*
+%dev05 ALL=(root) NOPASSWD: /bin/systemctl restart apache2, /bin/systemctl status apache2, /bin/systemctl restart mariadb, /bin/systemctl status mariadb
 EOF
 
 sudo tee /etc/sudoers.d/30-audit05 >/dev/null <<'EOF'
-%audit05 ALL=(root) /usr/sbin/ausearch *, /usr/sbin/aureport *, /usr/bin/journalctl -u ssh, /usr/bin/journalctl -u sshd, /bin/cat /var/log/auth.log
+%audit05 ALL=(root) NOPASSWD: /usr/sbin/ausearch *, /usr/sbin/aureport *, /usr/bin/journalctl -u ssh, /usr/bin/journalctl -u sshd, /bin/cat /var/log/auth.log
 EOF
 
 sudo chmod 440 /etc/sudoers.d/10-admin05 /etc/sudoers.d/20-dev05 /etc/sudoers.d/30-audit05
 sudo visudo -c
 ```
+
+> **Por qué `NOPASSWD`:** las cuentas se crean sin contraseña (`passwd -l`), así que `sudo` no tendría con qué autenticarlas y quedarían bloqueadas. El control de identidad queda en la llave ED25519 y, para `admin05`, en el TOTP. Si se usara `ALL` sin `NOPASSWD`, `sudo` pediría una contraseña de sistema que no existe.
+
+> **Sin comodines en los argumentos:** `sudo` no acepta `*` dentro de los argumentos de un comando (`wildcards are not allowed in command arguments`) y lo reporta como advertencia en cada ejecución. Por eso las reglas enumeran comandos completos, sin rutas con `*`. Si un área necesita desplegar archivos, se crea un *wrapper* en `/usr/local/sbin` propiedad de root y se autoriza solo ese script, nunca `tee`/`cp` con comodín.
 
 Ningún grupo no administrador recibe `ALL`. Los comandos son específicos.
 
