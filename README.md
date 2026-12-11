@@ -41,6 +41,8 @@ La infraestructura, el endurecimiento y las pruebas se documentan paso a paso en
 
 Si solo necesita una explicación breve de qué se construyó y por qué, lea **[`EXPLICACION_SIMPLE.md`](EXPLICACION_SIMPLE.md)** (también disponible como `documento/EXPLICACION_SIMPLE.pdf`).
 
+Las capturas de evidencia y la guía para tomarlas están en **[`evidencias/README.md`](evidencias/README.md)**.
+
 ---
 
 ## 2. Estructura del repositorio
