@@ -4,7 +4,7 @@
 **Estudiante:** Pablo Carvajal · Número de lista **05**
 **Región:** `us-east-1` (N. Virginia) · **Zona:** `us-east-1a`
 **Repositorio:** <https://github.com/pulento-pepe/eva-4-seguridad>
-**Sistema de gestión:** <https://ti3062-05.pages.dev>
+**Sistema de gestión:** <https://ti3062-05-app.pages.dev>
 
 Esta guía se ejecuta **desde cero** en AWS Academy Learner Lab. Cada bloque indica qué comando usar, qué debe verse y qué captura tomar. Las capturas son evidencia obligatoria: si un control no está evidenciado, se considera no realizado.
 
@@ -943,14 +943,17 @@ Verifique en GitHub:
 
 ### 13.2 Cloudflare Pages
 
-1. Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git**.
-2. Repositorio `pulento-pepe/eva-4-seguridad`.
-3. Project name: **`ti3062-05`** (así la URL es `ti3062-05.pages.dev`).
-4. Framework preset: **None**. Build command: vacío. Output directory: `/`.
-5. **Save and Deploy**.
-6. Abra `https://ti3062-05.pages.dev`, pruebe el panel, los filtros y la descarga del PDF.
+> **Desviación documentada:** el nombre `ti3062-05` estaba ocupado por un proyecto Pages de otra cuenta, por lo que Cloudflare no permitió reutilizar `ti3062-05.pages.dev`. El sistema se publicó finalmente en **`https://ti3062-05-app.pages.dev`** (proyecto `ti3062-05-app`).
 
-> Si Cloudflare no acepta `/`, use **Direct Upload**: arrastre la carpeta que contiene `index.html` y `data/`. El resultado debe ser el mismo.
+1. Cloudflare Dashboard → **Workers & Pages → Create → Pages → Direct Upload** (no conectar el repositorio; el build es local).
+2. Ejecute `build.ps1` y reúna `index.html` y `data/proyecto-05.json` en una carpeta de despliegue (por ejemplo `publicar/`).
+3. Project name: **`ti3062-05-app`** (la URL resultante es `ti3062-05-app.pages.dev`).
+4. Arrastre la carpeta `publicar/` o publique con Wrangler:
+   `npx wrangler pages deploy .\publicar --project-name ti3062-05-app --branch main`.
+5. **Deploy site**.
+6. Abra `https://ti3062-05-app.pages.dev`, pruebe el panel, los filtros y la descarga del PDF.
+
+> Si el nombre `ti3062-05-app` también estuviera ocupado, use otro sufijo y actualice `meta.systemUrl` en `data/proyecto-05.json`, `README.md` y esta guía antes de regenerar el PDF.
 
 ### 13.3 Verificación del PDF en vivo
 
@@ -967,7 +970,7 @@ Verifique en GitHub:
 ## 14. Checklist de defensa
 
 - [ ] `web-05` y `bd-05` encendidas; Elastic IP asociada.
-- [ ] `https://ti3062-05.pages.dev` operativo.
+- [ ] `https://ti3062-05-app.pages.dev` operativo.
 - [ ] Repositorio público con historial de commits y `data/proyecto-05.json`.
 - [ ] Tienda Aurora inserta y lista desde MariaDB (no modo demo).
 - [ ] `SHOW GRANTS` sin `ALL` y sin `%`.

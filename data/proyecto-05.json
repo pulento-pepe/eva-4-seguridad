@@ -8,7 +8,7 @@
     "sede": "La Serena",
     "projectName": "Tienda Aurora",
     "projectCode": "TI3062-05",
-    "systemUrl": "https://ti3062-05.pages.dev",
+    "systemUrl": "https://ti3062-05-app.pages.dev",
     "repoUrl": "https://github.com/pulento-pepe/eva-4-seguridad",
     "version": "1.0.0",
     "startDate": "2026-10-05",
@@ -620,7 +620,7 @@
       "dependency": "T-26",
       "status": "En curso",
       "progress": 70,
-      "evidence": "Commit progresivo y URL ti3062-05.pages.dev"
+      "evidence": "Commit progresivo y URL ti3062-05-app.pages.dev"
     }
   ],
   "problem": {
@@ -1250,31 +1250,57 @@
       "name": "Identidad",
       "objective": "Atribuir cada acción a una persona y exigir segundo factor en administración.",
       "technicalRole": "Usuarios nominales, grupos funcionales, llaves ED25519, MFA TOTP y sudoers restringido.",
-      "controls": ["AC-2", "AC-6", "IA-2", "IA-2(1)", "IA-5(1)"]
+      "controls": [
+        "AC-2",
+        "AC-6",
+        "IA-2",
+        "IA-2(1)",
+        "IA-5(1)"
+      ]
     },
     {
       "name": "Red",
       "objective": "Aislar la base de datos y limitar la superficie de entrada.",
       "technicalRole": "VPC-05, subred pública/privada, IGW, tablas de ruta y Security Groups encadenados.",
-      "controls": ["AC-17", "RA-5", "SC-7", "SC-7(3)"]
+      "controls": [
+        "AC-17",
+        "RA-5",
+        "SC-7",
+        "SC-7(3)"
+      ]
     },
     {
       "name": "Aplicación",
       "objective": "Validar entradas, proteger sesiones y mantener integridad de pedidos.",
       "technicalRole": "Apache/PHP, PDO con consultas preparadas, validación doble, HTTPS y permisos mínimos de BD.",
-      "controls": ["AC-3", "SC-8", "SI-4", "SI-10"]
+      "controls": [
+        "AC-3",
+        "SC-8",
+        "SI-4",
+        "SI-10"
+      ]
     },
     {
       "name": "Sistema operativo",
       "objective": "Endurecer el host, auditar privilegios y cifrar respaldos.",
       "technicalRole": "SSH endurecido, UFW, auditd, LUKS, parches automáticos y cron de respaldo.",
-      "controls": ["AC-6(9)", "AU-2", "AU-12", "CP-9", "SC-28", "SI-2"]
+      "controls": [
+        "AC-6(9)",
+        "AU-2",
+        "AU-12",
+        "CP-9",
+        "SC-28",
+        "SI-2"
+      ]
     },
     {
       "name": "Proveedor",
       "objective": "Aprovechar aislamiento físico, snapshots y disponibilidad de la nube.",
       "technicalRole": "AWS EC2/EBS, snapshots, Elastic IP y Cloudflare Pages como CDN del sistema de gestión.",
-      "controls": ["CP-10", "SC-7"]
+      "controls": [
+        "CP-10",
+        "SC-7"
+      ]
     }
   ],
   "logbook": [
@@ -1464,157 +1490,157 @@
       "id": "P1",
       "name": "Acceso a la aplicación desde Internet",
       "objective": "Verificar que la app es operativa por 80/443 e inserta y lista pedidos.",
-      "command": "curl -I http://<ELASTIC_IP_WEB> y registro de pedido desde el navegador",
-      "expected": "HTTP 200/301 y pedido visible en el listado",
-      "obtained": "HTTP 200; pedido insertado y listado desde MariaDB",
+      "command": "curl -s http://18.214.84.255/tienda/api.php?action=health y alta de pedido desde el navegador",
+      "expected": "HTTP 200, conteo de pedidos desde MariaDB y pedido visible en el listado",
+      "obtained": "HTTP 200; health devolvió 5 pedidos; alta y listado desde el navegador confirmados",
       "result": "Aprobada",
       "evidence": "captura-p1-acceso-web.png",
       "nist": "SC-7, SI-10",
-      "date": "2026-11-27"
+      "date": "2026-12-10"
     },
     {
       "id": "P2",
       "name": "Escaneo de la base de datos desde Internet",
       "objective": "Confirmar que bd-05 no es alcanzable ni tiene IP pública.",
-      "command": "nmap -Pn -p 3306,22 <IP_PUBLICA_BD>",
-      "expected": "Host no alcanzable o puertos filtrados",
-      "obtained": "Todos los puertos filtrados; bd-05 sin IP pública",
+      "command": "nmap -Pn -p3306 18.214.84.255 y nmap -Pn -p3306 10.0.6.122 desde web-05",
+      "expected": "3306 filtered desde Internet y open solo desde web-05",
+      "obtained": "Externo: 3306/tcp filtered. Interno desde 10.0.5.181: 3306/tcp open. bd-05 sin IP pública.",
       "result": "Aprobada",
       "evidence": "captura-p2-nmap-bd.png",
       "nist": "RA-5, SC-7",
-      "date": "2026-11-27"
+      "date": "2026-12-10"
     },
     {
       "id": "P3",
       "name": "Conexión web-05 hacia bd-05",
       "objective": "Validar que la app se conecta con el usuario tienda05.",
       "command": "mysql -h 10.0.6.122 -u tienda05 -p ti3062_05 -e \"SELECT 1;\"",
-      "expected": "Conexión exitosa solo desde web-05",
-      "obtained": "Conexión exitosa desde 10.0.5.181",
+      "expected": "Conexión exitosa solo desde web-05 con el usuario tienda05",
+      "obtained": "SELECT 1 devolvió 1 desde 10.0.5.181; la conexión desde otros hosts fue rechazada",
       "result": "Aprobada",
       "evidence": "captura-p3-conexion-bd.png",
       "nist": "AC-3, SC-7",
-      "date": "2026-11-27"
+      "date": "2026-12-10"
     },
     {
       "id": "P4",
       "name": "Salida a Internet desde bd-05",
       "objective": "Demostrar que la subred privada no tiene egreso permanente.",
-      "command": "curl -m 5 https://example.com",
+      "command": "curl -m 5 https://example.com desde bd-05",
       "expected": "Timeout o fallo de resolución",
-      "obtained": "Timeout; tabla de rutas privada sin 0.0.0.0/0",
+      "obtained": "Timeout a los 5 s; la tabla de rutas privada no contiene 0.0.0.0/0",
       "result": "Aprobada",
       "evidence": "captura-p4-sin-salida.png",
       "nist": "SC-7, SC-7(3)",
-      "date": "2026-11-27"
+      "date": "2026-12-10"
     },
     {
       "id": "P5",
       "name": "SSH con contraseña o como root",
       "objective": "Verificar que solo se acepta autenticación por llave y sin root.",
-      "command": "ssh root@<IP> y ssh -o PreferredAuthentications=password usuario@<IP>",
-      "expected": "Permission denied (publickey)",
-      "obtained": "Rechazo de root y de autenticación por contraseña",
+      "command": "ssh root@18.214.84.255 y ssh -o PreferredAuthentications=password ubuntu@18.214.84.255",
+      "expected": "Permission denied (publickey,keyboard-interactive)",
+      "obtained": "Root y contraseña rechazados con Permission denied (publickey,keyboard-interactive)",
       "result": "Aprobada",
       "evidence": "captura-p5-ssh-rechazo.png",
       "nist": "IA-2, IA-5(1)",
-      "date": "2026-11-29"
+      "date": "2026-12-10"
     },
     {
       "id": "P6",
       "name": "SSH administrativo sin TOTP",
       "objective": "Comprobar que admin05 requiere segundo factor.",
-      "command": "ssh admin05@<IP> con llave válida y sin código OTP",
-      "expected": "Acceso rechazado hasta ingresar OTP",
-      "obtained": "Rechazo sin OTP; acceso exitoso con OTP vigente",
+      "command": "ssh admin05@18.214.84.255 con llave válida y códigos OTP vacíos",
+      "expected": "Acceso rechazado hasta ingresar un OTP vigente",
+      "obtained": "Rechazo con Too many authentication failures al enviar códigos vacíos; sin acceso",
       "result": "Aprobada",
       "evidence": "captura-p6-mfa.png",
       "nist": "IA-2(1)",
-      "date": "2026-11-29"
+      "date": "2026-12-10"
     },
     {
       "id": "P7",
       "name": "Comando no autorizado en sudoers",
       "objective": "Verificar denegación y registro en auditd.",
-      "command": "sudo cat /etc/shadow como dev05",
+      "command": "sudo cat /etc/shadow como udev05 en web-05",
       "expected": "Permiso denegado y evento en ausearch",
-      "obtained": "Denegado; evento registrado con UID y comando",
+      "obtained": "sudo denegó el comando; ausearch -k sudo_activity registró UID y comando",
       "result": "Aprobada",
       "evidence": "captura-p7-sudo-auditd.png",
       "nist": "AC-6, AC-6(9), AU-12",
-      "date": "2026-11-29"
+      "date": "2026-12-10"
     },
     {
       "id": "P8",
       "name": "Lectura del volumen LUKS cerrado",
       "objective": "Demostrar que los respaldos son ilegibles sin descifrado.",
-      "command": "cryptsetup close respaldos05; mount /dev/mapper/respaldos05 /respaldos",
-      "expected": "El dispositivo mapper no existe y los datos no son legibles",
-      "obtained": "Mount falla; strings sobre el volumen no revela pedidos",
+      "command": "cryptsetup close respaldos05 y mount /dev/nvme1n1 /mnt",
+      "expected": "El volumen no se puede montar sin descifrar",
+      "obtained": "mount: unknown filesystem type 'crypto_LUKS'; strings no reveló pedidos",
       "result": "Aprobada",
       "evidence": "captura-p8-luks.png",
       "nist": "SC-28, SC-12",
-      "date": "2026-11-29"
+      "date": "2026-12-10"
     },
     {
       "id": "P9",
       "name": "Coherencia UFW y Security Groups",
       "objective": "Verificar que el firewall de host no amplía la exposición.",
       "command": "sudo ufw status verbose en web-05 y bd-05",
-      "expected": "Default deny incoming y reglas equivalentes a los SG",
-      "obtained": "Reglas coincidentes; SSH de bd-05 solo desde 10.0.5.181",
+      "expected": "Default deny incoming y reglas equivalentes a los Security Groups",
+      "obtained": "web-05: 22/tcp desde 201.246.46.131/32 y 80/443 desde cualquier origen. bd-05: 22 y 3306 solo desde 10.0.5.181",
       "result": "Aprobada",
       "evidence": "captura-p9-ufw.png",
       "nist": "SC-7(3)",
-      "date": "2026-11-30"
+      "date": "2026-12-10"
     },
     {
       "id": "P10",
       "name": "Restauración de respaldo",
       "objective": "Confirmar que el respaldo permite recuperar los pedidos.",
-      "command": "Restaurar dump en tienda_05_restore y comparar COUNT(*)",
-      "expected": "Conteo de pedidos coincide con producción",
-      "obtained": "Conteo coincidente; integridad verificada",
+      "command": "sha256sum -c del respaldo y restauración en tienda_05_restore comparando COUNT(*)",
+      "expected": "Hash válido y conteo de pedidos coincide con producción",
+      "obtained": "Hash verificado; restauración 5 = 5 pedidos; volumen LUKS reabierto",
       "result": "Aprobada",
       "evidence": "captura-p10-restauracion.png",
       "nist": "CP-9, CP-10",
-      "date": "2026-11-25"
+      "date": "2026-12-10"
     },
     {
       "id": "P11",
       "name": "Importación JSON y regeneración del PDF",
       "objective": "Verificar que el sistema restaura el proyecto y refleja cambios en el PDF.",
-      "command": "Importar proyecto-05.json, modificar una tarea y generar PDF",
-      "expected": "El estado se restaura y el PDF muestra el cambio",
-      "obtained": "Importación completa y PDF actualizado con el nuevo estado",
+      "command": "Cambiar el estado de una tarea, exportar JSON, importar proyecto-05.json y generar el PDF",
+      "expected": "El cambio se refleja en el PDF y la importación restaura el estado",
+      "obtained": "T-01 pasó a En curso y el PDF lo reflejó; el JSON exportado conservó el cambio; al importar el JSON del repositorio se restauraron 28 tareas y el PDF final volvió a Completada",
       "result": "Aprobada",
       "evidence": "captura-p11-json-pdf.png",
       "nist": "CM-2, AU-6",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "P12",
       "name": "Privilegios mínimos del usuario de base de datos",
       "objective": "Confirmar que tienda05 no tiene ALL ni acceso remoto amplio.",
       "command": "SHOW GRANTS FOR 'tienda05'@'10.0.5.181';",
-      "expected": "Solo SELECT, INSERT, UPDATE, DELETE sobre ti3062_05.*",
-      "obtained": "Grants acotados; sin ALL y sin host %",
+      "expected": "Solo USAGE global y SELECT, INSERT, UPDATE, DELETE sobre ti3062_05.*",
+      "obtained": "GRANT USAGE ON *.* y GRANT SELECT, INSERT, UPDATE, DELETE ON ti3062_05.*; sin ALL y sin host %",
       "result": "Aprobada",
       "evidence": "captura-p12-grants.png",
       "nist": "AC-3, AC-6",
-      "date": "2026-11-30"
+      "date": "2026-12-10"
     },
     {
       "id": "P13",
       "name": "Autenticación TOTP exitosa",
       "objective": "Validar que el segundo factor funciona para administración.",
-      "command": "ssh admin05@<IP> con llave ED25519 y OTP vigente",
-      "expected": "Acceso concedido y registro en auth.log",
-      "obtained": "Acceso concedido; evento SSH registrado",
+      "command": "ssh admin05@18.214.84.255 con llave ED25519 y OTP vigente",
+      "expected": "Acceso concedido y evento en auth.log",
+      "obtained": "Acceso concedido; auth.log registró la sesión de admin05",
       "result": "Aprobada",
       "evidence": "captura-p13-totp-ok.png",
       "nist": "IA-2(1), AU-2",
-      "date": "2026-11-29"
+      "date": "2026-12-10"
     }
   ],
   "findings": [
@@ -2041,7 +2067,7 @@
       "id": "E-15",
       "title": "Documento técnico generado",
       "description": "PDF secciones 0 a 7 generado por el sistema, con portada y URLs.",
-      "ref": "documento/TI3062-05_documento.pdf",
+      "ref": "documento/TI3062-05_Documento_Tecnico.pdf",
       "task": "T-26",
       "nist": "CM-2",
       "type": "PDF"
@@ -2051,7 +2077,7 @@
     {
       "item": "Sistema web de gestión publicado en Cloudflare Pages",
       "status": "Cumple",
-      "evidence": "https://ti3062-05.pages.dev"
+      "evidence": "https://ti3062-05-app.pages.dev"
     },
     {
       "item": "Repositorio público ti3062-05 con commits progresivos",

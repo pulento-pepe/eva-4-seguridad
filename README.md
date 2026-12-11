@@ -8,7 +8,7 @@
 | Número de lista | **05** |
 | Asignatura | TI3062 · Daniel Ruz Moreno |
 | Sede | La Serena |
-| Sistema de gestión | <https://ti3062-05.pages.dev> |
+| Sistema de gestión | <https://ti3062-05-app.pages.dev> |
 | Repositorio | <https://github.com/pulento-pepe/eva-4-seguridad> |
 | Aplicación del caso | `http://<ELASTIC_IP_WEB_05>/` (EC2 `web-05`) |
 | Datos del proyecto | [`data/proyecto-05.json`](data/proyecto-05.json) |
@@ -77,7 +77,7 @@ TI3062-05/
 
 ### 3.1 Abrir publicado
 
-<https://ti3062-05.pages.dev>
+<https://ti3062-05-app.pages.dev>
 
 ### 3.2 Abrir en local
 
@@ -189,7 +189,7 @@ Al importar el JSON del repositorio, el sistema restaura el proyecto completo.
 | PDF generado desde los datos | `generatePDF()` en `src/app.part3.js` |
 | Persistencia e import/export JSON | `localStorage` + módulo Datos |
 | Repositorio `eva-4-seguridad` con `/data/proyecto-05.json` | Este repositorio |
-| Publicación `ti3062-05.pages.dev` | Cloudflare Pages |
+| Publicación `ti3062-05-app.pages.dev` | Cloudflare Pages |
 | Aplicación del caso distinta, con BD relacionada | `tienda/` + MariaDB |
 | VPC propia, subredes, IGW, rutas | Guía §3 |
 | Security Groups exactos y UFW | Guía §4 y §6.6 |

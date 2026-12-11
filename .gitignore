@@ -23,3 +23,7 @@ documento/_tmp/
 
 # Clon local accidental del repositorio (carpeta anidada)
 /eva-4-seguridad/
+
+# Salidas de despliegue y estado local de Wrangler
+/publicar/
+/.wrangler/

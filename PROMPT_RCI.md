@@ -37,13 +37,13 @@ La pauta original coloca NN en el segundo octeto (`10.NN.0.0/16`), pero debe que
 | Base de datos | `ti3062_05` |
 | Usuario de aplicación | `tienda05` con host `10.0.5.181` |
 | Repositorio | `ti3062-05` |
-| URL publicada | `ti3062-05.pages.dev` |
+| URL publicada | `ti3062-05-app.pages.dev` |
 | Usuarios del sistema | `admin05`, `dev05`, `audit05` |
 
 ### Dos aplicaciones distintas
 1. **Sistema web de gestión, planificación y automatización del informe**
    - Reemplaza el informe tradicional.
-   - Se publica en **Cloudflare Pages**: `https://ti3062-05.pages.dev`.
+   - Se publica en **Cloudflare Pages**: `https://ti3062-05-app.pages.dev`.
    - Todo el documento técnico se genera desde sus datos.
 2. **Aplicación del caso: Tienda**
    - Se despliega en la instancia `web-05`.
