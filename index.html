@@ -2034,7 +2034,7 @@ td.tight { white-space: nowrap; }
       "dependency": "T-12",
       "status": "Completada",
       "progress": 100,
-      "evidence": "admin05, dev05 y audit05 con un usuario cada uno"
+      "evidence": "admin05, dev05 y audit05 con un usuario cada uno; cuenta ubuntu retirada en §11.5"
     },
     {
       "id": "T-17",
@@ -3053,6 +3053,16 @@ td.tight { white-space: nowrap; }
       "evidence": "PDF secciones 0-7 y diff de avance",
       "task": "T-26",
       "nist": "CM-2"
+    },
+    {
+      "date": "2026-12-11",
+      "title": "Cierre de identidades: retiro de ubuntu",
+      "responsible": "admin05",
+      "role": "Administración",
+      "description": "Se validó el acceso con uadmin05 + TOTP en web-05 y bd-05 y se retiró la cuenta de arranque ubuntu. El conteo final por instancia es de tres usuarios humanos: uadmin05, udev05 y uaudit05.",
+      "evidence": "getent passwd en web-05 y bd-05 con solo uadmin05, udev05 y uaudit05",
+      "task": "T-16",
+      "nist": "AC-2, AC-6"
     }
   ],
   "tests": [
@@ -3555,7 +3565,7 @@ td.tight { white-space: nowrap; }
     {
       "id": "E-06",
       "title": "Usuarios y grupos funcionales",
-      "description": "admin05, dev05 y audit05 con permisos de directorio diferenciados.",
+      "description": "admin05, dev05 y audit05 con permisos de directorio diferenciados; cuenta ubuntu retirada en web-05 y bd-05 para dejar solo uadmin05, udev05 y uaudit05.",
       "ref": "capturas/06-usuarios-grupos.png",
       "task": "T-16",
       "nist": "AC-2",
@@ -3693,6 +3703,11 @@ td.tight { white-space: nowrap; }
       "item": "Coherencia total del número 05",
       "status": "Cumple",
       "evidence": "Nombres, hosts, BD, repo y URL"
+    },
+    {
+      "item": "Solo 3 usuarios humanos por instancia",
+      "status": "Cumple",
+      "evidence": "uadmin05, udev05 y uaudit05; cuenta ubuntu retirada"
     }
   ]
 }
